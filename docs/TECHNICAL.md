@@ -1,10 +1,11 @@
 # sonic-sounds · Technical Implementation Reference
 
-> The complete architecture of sonic-sounds v3.4 (Mixtape '85 era),
-> from the database schema through the HTTP layer to the frontend
-> studio. This is the developer-facing companion to the [User Manual](USER_MANUAL.md).
+> The complete architecture of Sonic Sounds v0.3.0 (Mixtape '85 era),
+> from the database schema through the HTTP layer and MiniMax `mmx`
+> multimodality to the frontend studio. This is the developer-facing
+> companion to the [User Manual](USER_MANUAL.md).
 
-**Last updated:** 2026-09-02 (Days 6-12 of plan v3.4)
+**Last updated:** 2026-12-08 (v0.3.0)
 
 ---
 
@@ -76,7 +77,7 @@ The cache MUST be cleared between tests (`close_all()` in `setUp`/`asyncSetUp`) 
 
 ### 2.3 Migrations
 
-`db/migrations/` directory with sequentially numbered SQL files:
+`src/db/migrations/` directory with sequentially numbered SQL files (tracked in git):
 
 ```
 001_initial_schema.sql      (initial 12 tables, FKs, indexes)
@@ -141,7 +142,7 @@ The 6 subsystems gate daemon readiness — `200 ok` only when ALL are `ok`.
 
 ---
 
-## 4. Build runner (`build/runner.py` + `build/invoke.py` + `build/lock.py`)
+## 4. Build runner (`src/build/runner.py` + `src/build/invoke.py` + `src/sonic_sounds/mmx.py`)
 
 ### 4.1 Per-thread SQLite advisory lock
 
@@ -173,24 +174,9 @@ def acquire(album_id: str, *, timeout: float = 30.0) -> str:
         close_db()
 ```
 
-### 4.2 mmx invocation
+### 4.2 MiniMax `mmx` 1.0.31+ invocation (`src/sonic_sounds/mmx.py`)
 
-`build/invoke.py` calls the `mmx` CLI:
-
-```python
-def invoke_music(action: str, args: dict, *, mmx_cmd: str = None) -> InvokeOutcome:
-    """Run `mmx music generate` (or image / speech / video) and capture the result."""
-    mmx_cmd = mmx_cmd or os.environ.get("SONIC_SOUNDS_MMX_CMD") or r"C:\Users\lion_\AppData\Roaming\npm\mmx.cmd"
-    cmd = [mmx_cmd, "music", "generate", "--action", action, ...]
-    # The Windows subprocess newline trap: real \n in lyrics string
-    # makes CreateProcess split the command line. Escape it.
-    safe_lyrics = str(args.get("lyrics", "")).replace("\n", r"\n")
-    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-    if proc.returncode == 6:  # transport error — retry once after 30s
-        time.sleep(30)
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-    return InvokeOutcome(rc=proc.returncode, stdout=proc.stdout, stderr=proc.stderr)
-```
+`src/build/invoke.py` delegates to `src/sonic_sounds/mmx.py`, resolving `mmx` portably (`SONIC_SOUNDS_MMX_CMD` → `shutil.which` → npm global path) and dispatching across `text.chat` (`MiniMax-M3.1-Flash` / `MiniMax-M4`), `image.generate` (`MiniMax-H3-Image`), `video.generate` (`MiniMax-H3`), `speech.synthesize` (`speech-2.8-hd`), `speech.transcribe` (`asr-1.0`), `vision.describe`, `search.query`, and `music.generate` (`music-3.0` guard). Windows newline escaping and `rc=6` transport retries are centralized in `mmx.py`.
 
 ### 4.3 Job lifecycle
 
@@ -404,9 +390,10 @@ class TestX(unittest.IsolatedAsyncioTestCase):
 | `SONIC_SOUNDS_DB_PATH` | `.meta/sonic-sounds.db` | SQLite database path |
 | `SONIC_SOUNDS_LOCK_PATH` | `.meta/daemon.lock` | Singleton lock file |
 | `SONIC_SOUNDS_LOG_PATH` | `.meta/daemon.log` | Daemon log |
-| `SONIC_SOUNDS_MMX_CMD` | `~/AppData/Roaming/npm/mmx.cmd` | mmx CLI path |
+| `SONIC_SOUNDS_MMX_CMD` | auto-resolved (`mmx`) | mmx CLI override |
+| `SONIC_SOUNDS_MUSIC_API_URL` | (unset) | Optional open-weights MiniMax-Music3 HTTP endpoint |
 | `SONIC_SOUNDS_E2E_BASE` | `http://127.0.0.1:8793` | Daemon URL for e2e tests |
-| `PYTHONPATH` | (empty) | MUST be empty to avoid hermes-venv contamination |
+| `PYTHONPATH` | `src` (in `e2e/run_all.py`) | Resolved automatically via `pip install -e .` and `tests/conftest.py` |
 
 ### 9.2 .gitignore
 

@@ -262,7 +262,7 @@ def load_sonic_dna(album_dir: Path) -> dict | None:
     # root. The album dir is at music/<slug>/. Try a few locations.
     candidates = [
         album_dir.parent / "intake-data" / f"{album_dir.name}.json",
-        Path(r"C:\Users\lion_\Documents\Projects\sonic-sounds\intake-data") / f"{album_dir.name}.json",
+        Path(__file__).resolve().parent.parent / "intake-data" / f"{album_dir.name}.json",
     ]
     for c in candidates:
         if c.exists():
@@ -277,7 +277,7 @@ def load_schema_version(album_dir: Path) -> str:
     """Find the current schema version. Walk up to find intake-data/schema.json."""
     candidates = [
         album_dir.parent / "intake-data" / "schema.json",
-        Path(r"C:\Users\lion_\Documents\Projects\sonic-sounds\intake-data\schema.json"),
+        Path(__file__).resolve().parent.parent / "intake-data" / "schema.json",
     ]
     for c in candidates:
         if c.exists():
@@ -297,7 +297,7 @@ def build_manifest(album_dir: Path, slug: str, schema_version: str,
     prompt_candidates = [
         album_dir / "scripts" / "prompts" / f"{slug}.md",
         album_dir.parent / "scripts" / "prompts" / f"{slug}.md",
-        Path(r"C:\Users\lion_\Documents\Projects\sonic-sounds\scripts\prompts") / f"{slug}.md",
+        Path(__file__).resolve().parent.parent / "scripts" / "prompts" / f"{slug}.md",
     ]
     prompt_md = None
     for c in prompt_candidates:

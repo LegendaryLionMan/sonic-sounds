@@ -38,9 +38,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+import tempfile
+
 BASE = os.environ.get("SONIC_SOUNDS_E2E_BASE", "http://127.0.0.1:8765")
 
-SHOT_DIR = Path(r"C:\Users\lion_\AppData\Local\Temp\sonic-sounds-smoke\e2e-advanced")
+SHOT_DIR = Path(tempfile.gettempdir()) / "sonic-sounds-smoke" / "e2e-advanced"
 SHOT_DIR.mkdir(parents=True, exist_ok=True)
 
 PAGES = [

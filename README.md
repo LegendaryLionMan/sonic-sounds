@@ -1,200 +1,196 @@
-# Sonic Sounds
+<p align="center">
+  <img src="docs/header-banner.png" alt="Sonic Sounds — Local-First Music-Album Design & Production Studio" width="100%">
+</p>
 
-> **Plan an album. Walk it through the 12-layer build pipeline. Ship a final release.**
-> _Sonic Sounds_ is a local-first music-album design + production studio. Local SQLite, no cloud required, open-source.
+<h1 align="center">Sonic Sounds</h1>
 
-A daemon-driven workspace for music-album creation. The user answers 26 questions in the intake form, the brief locks into the database, and the 12-layer build pipeline executes layer-by-layer via click-to-invoke buttons in the studio. Includes a persistent **header music player** (cassette visual, 6 themes, 15 keyboard shortcuts) that follows you across every page.
+<p align="center">
+  A local-first <strong>music-album design &amp; production studio</strong> powered by a Quart ASGI daemon, SQLite WAL state, a zero-build 6-theme studio UI with a persistent cassette music player, and <strong>MiniMax <code>mmx</code> (1.0.31+)</strong> multimodality.
+</p>
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE) [![Code style: plain JS](https://img.shields.io/badge/frontend-plain_JS-yellow.svg)](./site)
+<p align="center">
+  <a href="https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/release-v0.3.0-f0c53c?style=for-the-badge" alt="Release v0.3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2dd8f0?style=for-the-badge" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776ab?style=for-the-badge" alt="Python 3.11+">
+  <img src="https://img.shields.io/badge/MiniMax-mmx%201.0.31-f25cb0?style=for-the-badge" alt="MiniMax mmx 1.0.31">
+</p>
+
+<p align="center">
+  <a href="#studio-elements-map">Studio Map</a> ·
+  <a href="#views--themes-at-a-glance">Views &amp; Themes</a> ·
+  <a href="#minimax-mmx-multimodal-pipeline">MiniMax mmx</a> ·
+  <a href="#header-music-player">Music Player</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#architecture--developer-guide">Architecture</a> ·
+  <a href="#versioning--releases">Releases</a>
+</p>
 
 ---
 
-## ✨ What's inside
+## Studio Elements Map
 
-| | |
-|---|---|
-| 🎛 **12-layer pipeline** | intake → brief → M1–M13 (music) → R14 (release) — every layer has a daemon endpoint, an `INVOKE` button, and an artifact manifest |
-| 🎵 **Header music player** | 7-button transport, 15 keyboard shortcuts, A/B loop, sleep timer, repeat modes, seek-bar hover preview, 6 themes — sticks to the top of every page |
-| 📜 **Intake form** | 26 questions across 6 categories (scope, music, lyrics, visual, distribution, technical) with reference-band research |
-| 🎨 **6 themes** | Mixtape '85 (default), Tokyo Night, Catppuccin Latte, Gruvbox Dark, Everforest, Kanagawa — instant picker, persists across reload |
-| 🗄 **Single-file SQLite** | WAL mode + 5 sweepers (idle-pause, WAL checkpoint, quota snapshot, OneDrive mirror, log rotate) keep it healthy |
-| 📦 **No build step** | open `site/albums.html` in any browser; the daemon is optional for music playback |
-| 🎤 **Album delivery** | ISRC codes, ID3v2.3 tags, 9 cover designs, 6 voice portraits, 4 animated GIFs |
+Everything in the **Studio** workspace at a glance — persistent cassette player, session lifecycle controls, 12-layer build pipeline, cover art, and Range-streamed track list:
+
+<p align="center">
+  <img src="docs/studio-elements-map.png" alt="Annotated Studio Elements Map" width="100%">
+</p>
 
 ---
 
-## 🚀 Quick start (3 commands)
+## Views & Themes at a Glance
 
-```bash
-# 1. Install
-python -m pip install -e .
+Zero-build plain HTML/CSS/JS pages in [`site/`](site) with instant switching across **6 curated themes** (`Mixtape '85`, `Tokyo Night`, `Catppuccin Latte`, `Gruvbox Dark`, `Everforest`, `Kanagawa`):
 
-# 2. Start the daemon
+| Studio (Mixtape '85) | Library Cassette Wall | Albums & Active Sessions |
+| :---: | :---: | :---: |
+| <img src="qa_screenshots/01_studio_mixtape85.png" width="260" alt="Studio Mixtape 85"> | <img src="qa_screenshots/02_library_wall.png" width="260" alt="Library Cassette Wall"> | <img src="qa_screenshots/03_albums_dashboard.png" width="260" alt="Albums Dashboard"> |
+| **STUDIO**: 12-layer build grid, live events, locked M01–M09 decisions, session pause/resume/complete. | **LIBRARY**: Cassette wall & album player streaming MP3s via HTTP `206` byte-range requests. | **ALBUMS**: Max-3 active session guard, 12h idle auto-pause, album drawer & quick navigation. |
+
+| 26-Question Intake Form | Tokyo Night Theme | Catppuccin Latte (Light) |
+| :---: | :---: | :---: |
+| <img src="qa_screenshots/04_intake_form.png" width="260" alt="Intake Form"> | <img src="qa_screenshots/05_theme_tokyo_night.png" width="260" alt="Tokyo Night Theme"> | <img src="qa_screenshots/06_theme_catppuccin_latte.png" width="260" alt="Catppuccin Latte Theme"> |
+| **INTAKE**: M01–M09 mandatory, R09–R14 recommended, E15–E21 optional — auto-creates album & session. | **TOKYO NIGHT**: Nocturnal deep-blue palette persisted in `localStorage` with zero-FOUC transitions. | **CATPPUCCIN LATTE**: Daytime light palette with matching browser `color-scheme` support. |
+
+---
+
+## MiniMax `mmx` Multimodal Pipeline
+
+[`src/sonic_sounds/mmx.py`](src/sonic_sounds/mmx.py) wraps **`mmx-cli` (`1.0.31+`)** with portable binary discovery, Windows command escaping, `rc=6` transport retries, and the latest MiniMax models:
+
+| Modality | Action / Command | Latest Model | Purpose in Sonic Sounds |
+| :--- | :--- | :--- | :--- |
+| **Text & Lyrics** | `text.chat` (`mmx text chat`) | `MiniMax-M3.1-Flash` / `MiniMax-M4` | Concept briefs, songwriting drafts, metadata copy |
+| **Cover & Visuals** | `image.generate` (`mmx image generate`) | `MiniMax-H3-Image` (`image-01` fallback) | Square covers, posters, cassette stickers (1–16 refs) |
+| **Video Reels** | `video.generate` (`mmx video generate`) | `MiniMax-H3` (`Hailuo-2.3` legacy) | 4–15s animated visualizers & promo teasers |
+| **Voice / Narration** | `speech.synthesize` (`mmx speech synthesize`) | `speech-2.8-hd` (`speech-2.8-turbo`) | Liner-note narration, podcast promos, voice drops |
+| **Lyrics Sync (ASR)** | `speech.transcribe` (`mmx speech transcribe`) | `asr-1.0` | Audio-to-text & timestamped `srt`/`vtt` lyrics |
+| **Visual QA** | `vision.describe` (`mmx vision describe`) | `MiniMax-VLM` | Automated cover-art & UI screenshot inspection |
+| **Artist Research** | `search.query` (`mmx search query`) | MiniMax Web Search | Reference-artist & sonic landscape discovery |
+| **Music Mastering** | `music.generate` (`MiniMax-Music3`) | `music-3.0` | Full-track synthesis via `SONIC_SOUNDS_MUSIC_API_URL` or custom `mmx` shim (`music-2.6` and older blocked) |
+
+Run `python -m cli doctor` or `GET /api/mmx/status` at any time to verify `mmx` version, authentication, quota, and active models.
+
+---
+
+## Header Music Player
+
+The persistent header player ([`site/header-player.js`](site/header-player.js)) mounts automatically on every page with a `78×46` cassette visual, gradient `--vol-pct` volume slider, mute toggle, A/B loop, sleep timer (`⏱`), and **7-button transport** (`⟲ ⏮ ▷ ⏭ ⟳ ↻ 🔀`):
+
+| Key | Action | Key | Action | Key | Action |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `Space` | Play / Pause | `↑ / ↓` | Volume ±5% | `+ / −` | Playback speed (`0.5×`–`2×`) |
+| `← / →` | Previous / Next track | `M` | Mute / Unmute | `I` | Elapsed / Remaining time |
+| `, / .` | Skip ±15 seconds | `R` | Repeat (`off → all → one`) | `L` / `T` | Lyrics / Tracklist panel |
+| `[ / ]` | Set A/B loop points | `S` | Shuffle toggle | `?` / `Esc` | Shortcuts cheatsheet / Close panel |
+
+---
+
+## Quick Start
+
+```powershell
+# 1. Install Sonic Sounds & test tooling (requires Python 3.11+ and mmx-cli 1.0.31+)
+python -m pip install -e ".[test]"
+
+# 2. Seed the demo album ("Half-Light Hours") and verify diagnostics
+python -m db.seed
+python -m cli doctor
+
+# 3. Start the local-first daemon (binds strictly to 127.0.0.1:8765)
 python -m build.serve --port 8765
-
-# 3. Open in Chrome
-open http://127.0.0.1:8765/site/albums.html
 ```
 
-That's it. You'll see the **Mixtape '85** theme, a persistent header music player at the top, and the album list (with the seeded "Half-Light Hours" demo album).
-
-### 30-second tour
-
-1. Start the daemon: `python -m build.serve --port 8765`
-2. Open in Chrome: <http://127.0.0.1:8765/site/albums.html>
-3. See the seeded album: Maren Sol / "Half-Light Hours" — 10 tracks, dream-folk, 40 min
-4. Click `[INVOKE]` on any of the 9 pipeline layers to run it
-5. Click `[▷]` next to any track to play the MP3 (streams from OneDrive)
+Open **`http://127.0.0.1:8765/site/studio.html`** (or `albums.html`, `library.html`, `intake.html`, `dashboard.html`).
 
 ---
 
-## 🎵 Header music player — at a glance
+## Architecture & Developer Guide
 
-The header follows you across every page. It mounts automatically when any `site/*.html` loads.
+<details>
+<summary><strong>1. Repository Layout</strong></summary>
 
-### Transport row
-`−15 ⏮ ▷ ⏭ +15 ↻ 🔀` — shuffle lives at the END (after repeat).
+```text
+sonic-sounds/
+├── AGENTS.md                     # AI agent quick-start & non-negotiable invariants
+├── CHANGELOG.md                  # Release history (Keep a Changelog)
+├── SECURITY.md                   # Threat model & secret-audit guide
+├── pyproject.toml                # Package config (src/ layout, console script, pytest)
+├── pipeline-deps.json            # 12-layer build DAG specification
+├── src/
+│   ├── sonic_sounds/             # __init__.py, portable paths.py, unified mmx.py (1.0.31+)
+│   ├── build/                    # Quart ASGI daemon, 6 blueprints, runner, lock, Windows singleton
+│   ├── db/                       # SQLite WAL pool, schema.sql, tracked migrations/, seed.py
+│   ├── sweepers/                 # 5 health threads (idle_pause, wal, quota, mirror, log_rotate)
+│   └── cli.py                    # CLI surface (serve, status, list, chat, invoke, finalize, doctor)
+├── site/                         # Zero-build HTML/CSS/JS UI + 6 themes + header-player
+├── scripts/                      # Two-pass ffmpeg mastering, ID3v2.4 tagging, drift guard, CSS audit
+├── tests/                        # Unit + Quart HTTP integration + mmx + hygiene tests
+├── e2e/                          # 5-suite E2E orchestrator (API, surfaces, Playwright, lint, advanced)
+├── tools/                        # render_branding.py, qa_capture.py, security_audit.py, CDP browser
+├── qa_screenshots/               # Deterministic Chromium captures of core views & themes
+├── docs/                         # USER_MANUAL.md, TECHNICAL.md, DESIGN.md, STRUCTURE-POLICY.md, banners
+├── intake-data/                  # 26-question schema (schema.json)
+└── .github/                      # CI workflow, CONTRIBUTING.md, issue/PR templates, project skills
+```
 
-### Keyboard shortcuts (15 total)
+</details>
 
-| Key | Action |
-|---|---|
-| `Space` | Play / Pause |
-| `← / →` | Previous / Next track |
-| `, / .` | Skip ±15 seconds |
-| `↑ / ↓` | Volume ±5% |
-| `M` | Mute / Unmute |
-| `R` | Repeat: off → all → one |
-| `S` | Shuffle |
-| `[ / ]` | A/B loop start / end |
-| `+ / −` | Speed (0.5× → 2×) |
-| `I` | Elapsed / Remaining time |
-| `L` | Lyrics panel |
-| `T` | Tracklist panel |
-| `?` | Open this shortcut cheatsheet |
-| `Esc` | Close any panel |
+<details>
+<summary><strong>2. CLI Surface & Environment Variables</strong></summary>
 
-### Cassette visual
-- 78×46 rectangle sticker image
-- Spinning reels (animated via `@keyframes hp-spin` when playing)
-- Idle pulse on the cassette when paused
-- Neutral near-black background — **no blue tint**
+| Command | Purpose |
+| :--- | :--- |
+| `python -m cli serve --port 8765` | Start the Quart + Hypercorn local daemon |
+| `python -m cli doctor` | Verify Python, SQLite DB, `ffmpeg`/`ffprobe`, and `mmx 1.0.31+` |
+| `python -m cli status` | Print 4-line global session/album/quota summary |
+| `python -m cli list <albums\|sessions\|artists>` | Inspect database records |
+| `python -m cli invoke <layer_or_action> --album <id>` | Run a pipeline layer or direct `mmx` modality (`--dry-run` supported) |
+| `python -m cli finalize <album_id>` | Master tracks (`-14 LUFS`), write ID3v2.4 tags, flip status to `done` |
 
-### Themes
-The 6 themes are defined in [`site/themes.css`](./site/themes.css) as `:root[data-theme="X"] {}` blocks and applied via the picker in every page's topbar. Theme choice persists in localStorage with no FOUC.
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `SONIC_SOUNDS_DB_PATH` | `.meta/sonic-sounds.db` | SQLite database file |
+| `SONIC_SOUNDS_LOCK_PATH` | `.meta/daemon.lock` | Singleton daemon PID lock |
+| `SONIC_SOUNDS_LOG_PATH` | `.meta/daemon.log` | Rotating daemon log |
+| `SONIC_SOUNDS_MMX_CMD` | auto-resolved (`mmx`) | Override `mmx` CLI path |
+| `SONIC_SOUNDS_MUSIC_API_URL` | *(unset)* | Optional open-weights `MiniMax-Music3` endpoint |
+| `SONIC_SOUNDS_ALBUM_CANONICAL` | `~/OneDrive/Hermes/albums/Half-Light-Hours` | External seed media directory |
+
+</details>
+
+<details>
+<summary><strong>3. Documentation Map</strong></summary>
+
+- **[`AGENTS.md`](AGENTS.md)** — Non-negotiable invariants & quick command reference
+- **[`docs/USER_MANUAL.md`](docs/USER_MANUAL.md)** — Walkthrough of Intake → Studio → Finalize → Reopen
+- **[`docs/TECHNICAL.md`](docs/TECHNICAL.md)** — SQLite schema, Quart blueprints, sweepers, and build runner internals
+- **[`docs/DESIGN.md`](docs/DESIGN.md)** — Mixtape '85 palette, typography, motion, and component system
+- **[`docs/STRUCTURE-POLICY.md`](docs/STRUCTURE-POLICY.md)** — Folder conventions and mirror discipline
+- **[`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md)** & **[`SECURITY.md`](SECURITY.md)** — Contributor and security policies
+
+</details>
 
 ---
 
-## 🏗️ Architecture
+## Verification
 
-```
-┌──────────────────────────────────────────────────────────────────────┐
-│  Browser (any)                                                       │
-│  ─────────                                                          │
-│  site/albums.html   ← albums page (seeded)                         │
-│  site/library.html   ← library page (track browser)                 │
-│  site/studio.html    ← studio page (12-layer pipeline INVOKE grid)   │
-│  site/intake.html    ← intake form (26 questions)                    │
-│  site/dashboard.html ← dashboard (status overview)                  │
-│                                                                       │
-│  Each page auto-mounts the header-player.js (cassette, transport)    │
-└──────────────────────────────────────────────────────────────────────┘
-                              │  HTTP / JSON
-                              ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│  Python daemon (Quart ASGI on Hypercorn)                             │
-│  ────────────────────────────────                                  │
-│  build/serve.py            — Quart app, route registration           │
-│  build/handlers_*.py       — JSON endpoints per layer               │
-│  db/connection.py          — SQLite WAL + PRAGMAs                    │
-│  db/migrations/             — versioned schema                        │
-│  db/albums.py              — album CRUD + tracks                     │
-│  cli.py                    — Invoke mmx for M1–M13 generation         │
-│                                                                       │
-│  5 sweepers run on idle-pause ticks:                                 │
-│    • idle-pause    — pause playback when user idle                   │
-│    • WAL checkpoint — periodic WAL flush                              │
-│    • quota snapshot — write quota counter every 5 min                │
-│    • OneDrive mirror — mirror artifacts to OneDrive                  │
-│    • log rotate     — truncate daemon.log to 10 MB                   │
-└──────────────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌──────────────────────────────────────────────────────────────────────┐
-│  SQLite at .meta/sonic-sounds.db  (override via SONIC_SOUNDS_DB_PATH)│
-│  Lock file at .meta/daemon.lock    (override via SONIC_SOUNDS_LOCK_PATH)│
-│  Log file at .meta/daemon.log     (override via SONIC_SOUNDS_LOG_PATH) │
-└──────────────────────────────────────────────────────────────────────┘
+Every release is verified across the full local test pyramid:
+
+```powershell
+python -m pytest tests/ -q        # 669 passed (20 skipped unbuilt/visible-CDP guards)
+python e2e/run_all.py             # 5-suite E2E PASS: 122 UX + 55 surface + 16 Playwright + JS lint + 492 advanced
+python tools/security_audit.py    # 0 secrets across tracked files
+python scripts/css_audit.py       # Theme token compliance audit
+python -m cli doctor              # Python 3.14, SQLite WAL, ffmpeg/ffprobe, mmx 1.0.31
 ```
 
 ---
 
-## 📚 Documentation
+## Versioning & Releases
 
-| Doc | For | Description |
-|---|---|---|
-| **[CATCH-UP.md](./CATCH-UP.md)** | 🤖 **LLM catch-up guide** | Full requirements + context + recent decisions to onboard a new LLM |
-| **[CHANGELOG.md](./CHANGELOG.md)** | Everyone | Release history with breaking-change callouts |
-| **[SECURITY.md](./SECURITY.md)** | Everyone | Vulnerability disclosure policy, secret-handling rules |
-| **[docs/USER_MANUAL.md](./docs/USER_MANUAL.md)** | End users | How to use the UI: intake → studio → finalize → reopen, with mermaid UX flow + screenshots |
-| **[docs/TECHNICAL.md](./docs/TECHNICAL.md)** | Developers | Architecture, db schema, HTTP layer, build runner, sweepers, frontend data flow, test pyramid |
-| **[docs/STRUCTURE-POLICY.md](./docs/STRUCTURE-POLICY.md)** | All | Folder layout, R1–R7 rules, mirror discipline |
-| **[DESIGN.md](./DESIGN.md)** | Designers | Mixtape '85 design system: palette, type, motion, components |
+Sonic Sounds follows [Semantic Versioning](https://semver.org/) using Git tags and [GitHub Releases](https://github.com/LegendaryLionMan/sonic-sounds/releases).
 
----
+- Current release: **[`v0.3.0`](https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.3.0)** — see [`CHANGELOG.md`](CHANGELOG.md) for complete release notes.
 
-## 🛣️ Roadmap
+## License
 
-### Done
-- [x] 12-layer pipeline with INVOKE buttons (M1–M13 + R14)
-- [x] Intake form with 26 questions across 6 categories
-- [x] 6 themes (Mixtape '85, Tokyo Night, Catppuccin Latte, Gruvbox Dark, Everforest, Kanagawa)
-- [x] Header music player with cassette visual + 15 keyboard shortcuts + 6 themes
-- [x] SQLite WAL + 5 sweepers
-- [x] OneDrive mirror (artifacts + screenshots)
-- [x] Album delivery package (ISRC codes, ID3v2.3, 9 covers, 6 voice portraits, 4 GIFs)
-- [x] Test pyramid: 385 pytest + 159 e2e verifications (Day-14 baseline)
-
-### In progress
-- [ ] Lyrics transcription pipeline (panel placeholder ready)
-- [ ] Drag-to-reorder tracks
-- [ ] Audio waveform visualization on the seek bar
-
-### Future
-- [ ] Export to DistroKid-friendly CSV
-- [ ] Album detail page (tracklist + cover art + credits)
-- [ ] Multi-user collaboration (Phase 3+)
-
----
-
-## 🛠️ Development
-
-### Run the test suite
-
-```bash
-python -m pytest              # 385 tests, ~10 seconds
-python tests/test_e2e.py     # 159 e2e verifications (slower)
-```
-
-### Code style
-
-- **Python**: `black` formatting, type hints where helpful, `from __future__ import annotations`
-- **JavaScript**: ES modules + plain functions in IIFEs, no build step
-- **CSS**: custom properties for theming, BEM-ish class names
-
-### Contributing
-
-See [CONTRIBUTING.md](./.github/CONTRIBUTING.md) (TODO) and [.github/PULL_REQUEST_TEMPLATE.md](./.github/PULL_REQUEST_TEMPLATE.md).
-
----
-
-## 📜 License
-
-MIT — see [LICENSE](./LICENSE).
-
-## 🙏 Acknowledgements
-
-- Music: [Maren Sol](https://github.com/LegendaryLionMan) — the seeded demo album is "Half-Light Hours" (dream-folk, 10 tracks, 40 min)
-- Cassette sticker: hand-illustrated, included in `site/assets/cassette-yellow-tape.jpg`
-- Theme palette research: 6 themes hand-curated from Omarchy OS, Catppuccin, Tokyo Night, Gruvbox, Everforest, Kanagawa
-- Type: Bebas Neue + Inter + JetBrains Mono + Caveat (handwritten)
+Licensed under the [MIT License](LICENSE).

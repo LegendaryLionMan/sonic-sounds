@@ -304,13 +304,13 @@ UI_ELEMENTS = [
     ("albums.html", "input[name=runtime_min]", "modal runtime input", "form field"),
     ("albums.html", "#modal-close-btn", "modal close button", "rendered"),
     ("albums.html", "#modal-cancel-btn", "modal cancel button", "rendered"),
-    ("albums.html", "#album-drawer", "album detail drawer (initially hidden)", "exists, hidden"),
-    ("albums.html", "#drawer-album-title", "drawer title", "rendered"),
-    ("albums.html", "#drawer-meta", "drawer metadata grid", "rendered"),
-    ("albums.html", "#drawer-sessions", "drawer sessions list", "rendered"),
-    ("albums.html", "#drawer-open-session-btn", "drawer open-session button", "rendered"),
-    ("albums.html", "#drawer-tracks", "drawer tracks list", "rendered"),
-    ("albums.html", "#drawer-assets", "drawer assets list", "rendered"),
+    ("album.html", "#album-hero", "album detail hero", "rendered"),
+    ("album.html", "#album-title", "album detail title", "rendered"),
+    ("album.html", "#album-meta-grid", "album metadata grid", "rendered"),
+    ("album.html", "#sessions-count", "album sessions count", "rendered"),
+    ("album.html", "#open-session-btn", "open-session button", "rendered"),
+    ("album.html", "#tracks-count", "album tracks count", "rendered"),
+    ("album.html", "#assets-count", "album assets count", "rendered"),
 
     # ---- studio.html ----
     # Static elements (in the HTML template)

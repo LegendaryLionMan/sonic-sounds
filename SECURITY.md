@@ -2,66 +2,47 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security issue in Sonic Sounds, please email **the maintainer directly** rather than filing a public GitHub issue. Use the contact info in `git log` for the latest committer.
+If you discover a security issue in Sonic Sounds, please contact **the maintainer directly** rather than filing a public GitHub issue. Use the maintainer contact details in `git log` for the latest committer.
 
 We aim to acknowledge security reports within 48 hours and provide a remediation plan within 7 days.
 
-## Threat model
+## Threat Model
 
 Sonic Sounds is a **local-first, single-user desktop application**. The threat model is correspondingly narrow:
 
 | In scope | Out of scope |
 |---|---|
-| Local SQLite database corruption (handled by WAL mode + sweepers) | Cloud account compromise (we don't use cloud) |
-| Daemon binding to `127.0.0.1` (not `0.0.0.0`) | Multi-user authentication (only one user per install) |
-| Path traversal in the static-file handler (Quart's `safe_join`) | CSRF / session hijacking (no cookies, no auth) |
-| API key leakage via git history | Production deployment hardening (no production deploys) |
+| Local SQLite database corruption (handled by WAL mode + sweepers) | Cloud account compromise (local-first, no hosted backend) |
+| Daemon binding strictly to `127.0.0.1` (never `0.0.0.0`) | Multi-user authentication (single local user per install) |
+| Path traversal prevention in static file handlers (`/site/*`, `/assets/*`) | CSRF / multi-tenant session hijacking |
+| API key / secret leakage via git history or `/api/mmx/status` | Production internet-facing server deployment |
 
-## Secret-handling rules
+## Secret-Handling Rules
 
-1. **Never commit secrets.** API keys, tokens, passwords, private keys — none of these should ever appear in this repository, in commits, or in PRs.
-2. **Use environment variables.** If a feature requires a secret (e.g. an LLM API key), read it from an env var at runtime. Document the env var name in the README but do NOT include any value.
-3. **Sensitive defaults are explicit.** When a default value is sensitive, require the user to set it explicitly. Never silently fall back to a hardcoded credential.
-4. **The `.gitignore` excludes** `.env`, `.env.local`, `*.key`, `*.pem`. Do not commit files matching these patterns even if you think they're harmless.
+1. **Never commit secrets.** API keys, tokens, passwords, and private keys must never appear in commits, tests, or documentation.
+2. **Use environment variables or user-local CLI config.** Credentials for `mmx` live in user-local `~/.mmx/config.json` (outside the repository), and `/api/mmx/status` masks key previews.
+3. **Sensitive defaults are explicit.** Never silently fall back to hardcoded credentials.
+4. **`.gitignore` exclusions:** `.env`, `.env.local`, `*.key`, `*.pem`, `.meta/*.db*`, and `.meta/daemon.*` are excluded from version control.
 
-## Verification
+## Automated Verification
 
-The repo has been audited for the following patterns on **2026-09-04** (commit `16f3218`):
-
-```bash
-git grep -nIE 'sk-[A-Za-z0-9_-]{20,}|gho_[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9_-]{20,}|github_pat_[A-Za-z0-9_-]{20,}|sk-or-[A-Za-z0-9_-]{20,}|sk-proj-[A-Za-z0-9_-]{20,}|AIzaSy[A-Za-z0-9_-]{20,}|xai-[A-Za-z0-9_-]{20,}|AKIA[A-Z0-9]{16}|ASIA[A-Z0-9]{16}|-----BEGIN (RSA|EC|OPENSSH|DSA) PRIVATE KEY-----'
-```
-
-Result: **zero matches**.
+Run the built-in secret and credential scanner at any time:
 
 ```bash
-git grep -nIE 'sqlite:///(?!/dev/null)[^"\x27 ]+|postgres://[^"\x27 ]+:[^@]+@|mongodb://[^"\x27 ]+:[^@]+@|redis://[^"\x27 ]+:[^@]+@'
+python tools/security_audit.py
 ```
 
-Result: **zero matches**.
+Latest audit (**2026-12-08**): **0 secrets or private keys found across tracked files**.
 
-To re-run this audit at any time:
+## Dependency Vulnerabilities
 
-```bash
-./tools/security-audit.sh    # (TODO: add this script)
-# or use the inline commands above
-```
-
-## Dependency vulnerabilities
-
-We don't yet have a scheduled Dependabot run. To check manually:
+Check Python dependencies with `pip-audit`:
 
 ```bash
 python -m pip install pip-audit
-pip-audit -r requirements.txt
+pip-audit
 ```
 
-If you find a vulnerability, follow the reporting process above.
+## Database Encryption
 
-## Database encryption
-
-The SQLite database at `.meta/sonic-sounds.db` is **not encrypted at rest**. This is intentional: the project is single-user, local-only, and the user owns the filesystem. If you need encryption, mount the `.meta/` directory on an encrypted volume (BitLocker, FileVault, LUKS, etc.).
-
-## Updates
-
-This policy was last updated on **2026-09-04** as part of the rename from `sonic-sounds` → `Sonic Sounds`. See [CHANGELOG.md](./CHANGELOG.md) for the release history.
+The SQLite database at `.meta/sonic-sounds.db` is **not encrypted at rest** by default because Sonic Sounds is a single-user local workspace. If you require disk encryption, place `.meta/` on an encrypted volume (BitLocker, FileVault, or LUKS).

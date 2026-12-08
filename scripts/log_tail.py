@@ -21,8 +21,11 @@ import time
 from collections import Counter
 from pathlib import Path
 
-DEFAULT_LOG = Path(r"C:\dev\sonic-sounds\.meta\daemon.log")
-ALT_LOG = Path(r"C:\Users\lion_\AppData\Local\Temp\sonic-sounds-smoke\daemon-stdout.log")
+import tempfile
+
+_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_LOG = _ROOT / ".meta" / "daemon.log"
+ALT_LOG = Path(tempfile.gettempdir()) / "sonic-sounds-smoke" / "daemon-stdout.log"
 
 LEVEL_COLORS = {
     "ERROR": "\033[31m",   # red

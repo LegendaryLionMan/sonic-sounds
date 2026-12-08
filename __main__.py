@@ -1,23 +1,12 @@
-"""__main__.py — sonic-sounds daemon entrypoint (Day 3.4).
+"""__main__.py — sonic-sounds daemon entrypoint (`python .` or `python -m build.serve`)."""
+from __future__ import annotations
 
-Run with: `python -m serve` or `python -m build.serve`
-
-This is the canonical way to start the daemon. Sets up logging, acquires
-the singleton lock, runs migrations, installs signal handlers, and starts
-the Quart app.
-
-Per plan §7 Day 3 verification:
-  curl http://127.0.0.1:8765/api/health → JSON
-  curl /site/index.html → HTML
-  sc query ServyAlbumStudio → RUNNING (registered via sc create)
-"""
 import sys
 from pathlib import Path
 
-# Ensure the project root is on sys.path so we can import build/ and db/
-PROJ_ROOT = Path(__file__).resolve().parent
-if str(PROJ_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJ_ROOT))
+_SRC = Path(__file__).resolve().parent / "src"
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
 
 from build.serve import main
 

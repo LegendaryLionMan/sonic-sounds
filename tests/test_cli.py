@@ -103,6 +103,7 @@ class TestCli(unittest.TestCase):
         """Build env for subprocess that points CLI at our tempdb."""
         env = os.environ.copy()
         env["SONIC_SOUNDS_DB_PATH"] = str(self.tempdb)
+        env["PYTHONPATH"] = str(PROJECT_ROOT / "src")
         return env
 
     def test_status_cli(self):
@@ -149,34 +150,64 @@ class TestCli(unittest.TestCase):
             f"Unexpected output: {result.stdout!r}"
         )
 
-    def test_serve_cli_prints_placeholder(self):
-        """`python -m cli serve` should now delegate to the real daemon."""
+    def test_serve_cli_delegates_to_daemon(self):
+        """`python -m cli serve` delegates to build.serve.main."""
         from cli import cmd_serve
         import inspect
         src = inspect.getsource(cmd_serve)
         self.assertIn("build.serve", src,
                       "cli.cmd_serve should delegate to build.serve.main")
 
-    def test_invoke_cli_prints_placeholder(self):
-        """Day 6 will implement invoke. Day 2 prints a placeholder message."""
+    def test_invoke_cli_dry_run(self):
+        """`cli invoke --dry-run` resolves layer/action metadata cleanly."""
+        import json
         result = subprocess.run(
-            [sys.executable, "-m", "cli", "invoke", "music.generate"],
+            [sys.executable, "-m", "cli", "invoke", "06_cover_art",
+             "--album", "half-light-hours", "--dry-run"],
             capture_output=True, text=True, timeout=30,
             cwd=str(PROJECT_ROOT),
             env=self._subprocess_env(),
         )
-        self.assertEqual(result.returncode, 0)
-        self.assertIn("Day 6", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        body = json.loads(result.stdout)
+        self.assertTrue(body["dry_run"])
+        self.assertEqual(body["action"], "image.generate")
 
-    def test_finalize_cli_prints_placeholder(self):
+    def test_finalize_cli_skip_mastering(self):
+        """`cli finalize --skip-mastering` runs finalize against tempdb."""
+        import json
+        import shutil
+        unique = f"fin-cli-{os.getpid()}"
+        self._db_modules["create_artist"](unique, f"Artist {unique}")
+        self._db_modules["create_album"](unique, f"Album {unique}", unique)
+        try:
+            result = subprocess.run(
+                [sys.executable, "-m", "cli", "finalize", unique, "--skip-mastering"],
+                capture_output=True, text=True, timeout=30,
+                cwd=str(PROJECT_ROOT),
+                env=self._subprocess_env(),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            body = json.loads(result.stdout)
+            self.assertTrue(body["ok"])
+            self.assertEqual(body["album_status"], "done")
+        finally:
+            shutil.rmtree(PROJECT_ROOT / unique, ignore_errors=True)
+
+    def test_doctor_cli(self):
+        """`cli doctor` returns structured diagnostics JSON."""
+        import json
         result = subprocess.run(
-            [sys.executable, "-m", "cli", "finalize", "half-light-hours"],
+            [sys.executable, "-m", "cli", "doctor"],
             capture_output=True, text=True, timeout=30,
             cwd=str(PROJECT_ROOT),
             env=self._subprocess_env(),
         )
-        self.assertEqual(result.returncode, 0)
-        self.assertIn("Day 11", result.stdout)
+        self.assertIn(result.returncode, (0, 1))
+        body = json.loads(result.stdout)
+        self.assertTrue(body["db_ok"])
+        self.assertIn("mmx", body)
+        self.assertIn("latest_models", body["mmx"])
 
     def test_chat_cli(self):
         """Create a session, then 'chat' to add a message.

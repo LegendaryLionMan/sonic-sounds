@@ -64,7 +64,7 @@ def main() -> int:
     env["SONIC_SOUNDS_LOCK_PATH"] = lock
     env["SONIC_SOUNDS_LOG_PATH"] = log
     env["SONIC_SOUNDS_E2E_BASE"] = f"http://127.0.0.1:{PORT}"
-    env["PYTHONPATH"] = ""  # avoid hermes-venv contamination
+    env["PYTHONPATH"] = os.path.join(ROOT, "src")  # pin this checkout's src/ package root
     # Unset ANTHROPIC_API_KEY / OPENAI_API_KEY / MISTRAL_API_KEY etc —
     # the daemon shouldn't accidentally pick up an external LLM key.
     for k in list(env.keys()):

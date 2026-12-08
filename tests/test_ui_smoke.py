@@ -17,7 +17,7 @@ import socket
 import unittest
 from pathlib import Path
 
-HERMES_PY = Path(r"C:/Users/lion_/AppData/Local/hermes/hermes-agent/venv/Scripts/python.exe")
+HERMES_PY = Path.home() / "AppData" / "Local" / "hermes" / "hermes-agent" / "venv" / "Scripts" / "python.exe"
 
 SKIP = os.environ.get("SKIP_PLAYWRIGHT_TESTS") == "1"
 HEADLESS = os.environ.get("SMOKE_HEADLESS") == "1"
@@ -48,8 +48,7 @@ def _daemon_up(url="http://127.0.0.1:8765/api/health"):
 def _chromium_bin():
     import glob
     cands = sorted(glob.glob(
-        r"C:/Users/lion_/AppData/Local/ms-playwright/chromium_headless_shell-*"
-        r"/chrome-headless-shell-win64/chrome-headless-shell.exe"
+        str(Path.home() / "AppData" / "Local" / "ms-playwright" / "chromium_headless_shell-*" / "chrome-headless-shell-win64" / "chrome-headless-shell.exe")
     ))
     return cands[-1] if cands else None
 

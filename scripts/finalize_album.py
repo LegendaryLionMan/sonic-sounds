@@ -158,11 +158,13 @@ def _apply_id3_tags(mp3_path: Path, *, artist: str, album: str,
     if cover_path and cover_path.exists():
         try:
             from mutagen.id3 import APIC
+            import mimetypes as _mimetypes
             with open(cover_path, "rb") as f:
                 cover_data = f.read()
+            mime, _ = _mimetypes.guess_type(str(cover_path))
             tags.add(APIC(
                 encoding=3,
-                mime="image/jpeg",
+                mime=mime or "image/jpeg",
                 type=3,  # front cover
                 desc="cover",
                 data=cover_data,

@@ -237,7 +237,7 @@ def suite_theme_switcher(base: str) -> Suite:
     try:
         with urllib.request.urlopen(f"{base}/site/themes.css", timeout=5) as r:
             css = r.read().decode()
-        for theme in ("mixtape85", "tokyonight", "catppuccin", "gruvbox"):
+        for theme in ("mixtape85", "tokyo-night", "catppuccin-latte", "gruvbox-dark", "everforest", "kanagawa"):
             # Each theme block must contain the 4 key semantic vars.
             # Use a forgiving pattern that handles whitespace + comments
             # (we strip line comments before matching).

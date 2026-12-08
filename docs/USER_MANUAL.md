@@ -3,13 +3,13 @@
 > Plan an album, walk it through the 12-layer build pipeline, ship a
 > final release. This manual is the entry point for every new user.
 
-**Album-studio v3.4 · Mixtape '85** · Last updated 2026-09-02
+**Sonic Sounds v0.3.0 · Mixtape '85** · Last updated 2026-12-08
 
 ---
 
-## 1. What is sonic-sounds?
+## 1. What is Sonic Sounds?
 
-Album-studio is a workspace for end-to-end music album creation:
+Sonic Sounds is a local-first workspace for end-to-end music album creation:
 
 1. **Intake** — answer 26 questions that define the album's scope, music, lyrics, visual, distribution, technical.
 2. **Brief** — those answers lock into a structured "concept brief" the agent uses to drive generation.
@@ -18,7 +18,7 @@ Album-studio is a workspace for end-to-end music album creation:
 
 ### 1.1 How this fits with the music-album-planning-questionnaire skill
 
-Album-studio is the **web UI** companion to the existing `music-album-planning-questionnaire` skill. The skill drives the **content** (what to ask, what reference bands to surface); sonic-sounds drives the **state** (which questions are answered, which layers are running, which files are written).
+Sonic Sounds is the **web UI** companion to the album planning workflow. The questionnaire drives the **content** (what to ask, what reference bands to surface); Sonic Sounds drives the **state** (which questions are answered, which layers are running, which files are written).
 
 When the user says "I want to make an album", the skill triggers first (the questionnaire), and once the brief is locked, the studio opens the workspace.
 
@@ -435,11 +435,12 @@ To capture a fresh screenshot: open the relevant URL in Chrome, take a screensho
 
 ## 10. For developers
 
-- **Backend:** `build/serve.py` (Quart + SQLite). All handlers in `build/handlers_*.py`.
-- **Frontend:** `site/*.html` + `site/*.js` + `site/*.module.css` (vanilla JS, no framework).
+- **Backend:** `src/build/serve.py` (Quart + SQLite). All handlers in `src/build/handlers_*.py`.
+- **Multimodal CLI:** `src/sonic_sounds/mmx.py` (MiniMax `mmx` 1.0.31+ across text, image, video, speech, ASR, vision, search, and `music-3.0`).
+- **Frontend:** `site/*.html` + `site/*.js` + `site/*.css` (zero-build vanilla JS).
 - **Database:** SQLite at `<project_root>/.meta/sonic-sounds.db` (or `SONIC_SOUNDS_DB_PATH`).
-- **Migrations:** `db/migrations/` (auto-applied at daemon startup).
-- **Tests:** `tests/test_*.py` — 377 tests, run with `pytest tests/ build/`.
-- **Plan:** `docs/decisions/` for ADRs.
+- **Migrations:** `src/db/migrations/` (auto-applied at daemon startup).
+- **Tests:** `python -m pytest tests/ -q` and `python e2e/run_all.py`.
+- **Architecture & Decisions:** See [TECHNICAL.md](TECHNICAL.md) and `AGENTS.md`.
 
 See [TECHNICAL.md](TECHNICAL.md) for the architecture deep-dive.

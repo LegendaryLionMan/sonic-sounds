@@ -23,7 +23,9 @@ import shutil
 import sys
 from pathlib import Path
 
-SHOT_DIR = Path(r"C:\Users\lion_\AppData\Local\Temp\sonic-sounds-smoke\e2e-advanced")
+import tempfile
+
+SHOT_DIR = Path(tempfile.gettempdir()) / "sonic-sounds-smoke" / "e2e-advanced"
 BASELINE_DIR = SHOT_DIR / "baseline"
 
 

@@ -67,32 +67,25 @@ import urllib.request
 import json
 from pathlib import Path
 
-# Hermes venv python sits next to this script. Import Playwright lazily.
-HERMES_PY = Path(r"C:/Users/lion_/AppData/Local/hermes/hermes-agent/venv/Scripts/python.exe")
+import tempfile
 
-# Headless mode: bundled chromium_headless_shell
-HEADLESS_CHROME_GLOB = (
-    r"C:/Users/lion_/AppData/Local/ms-playwright"
-    r"/chromium_headless_shell-*/chrome-headless-shell-win64/chrome-headless-shell.exe"
-)
-HEADLESS_CHROME = Path(
-    r"C:/Users/lion_/AppData/Local/ms-playwright"
-    r"/chromium_headless_shell-1234/chrome-headless-shell-win64/chrome-headless-shell.exe"
-)
+HERMES_PY = Path.home() / "AppData" / "Local" / "hermes" / "hermes-agent" / "venv" / "Scripts" / "python.exe"
+
+_MS_PW = Path.home() / "AppData" / "Local" / "ms-playwright"
+HEADLESS_CHROME_GLOB = str(_MS_PW / "chromium_headless_shell-*" / "chrome-headless-shell-win64" / "chrome-headless-shell.exe")
+HEADLESS_CHROME = _MS_PW / "chromium_headless_shell-1234" / "chrome-headless-shell-win64" / "chrome-headless-shell.exe"
 
 # Visible mode: system Chrome
 SYSTEM_CHROME = Path(r"C:/Program Files/Google/Chrome/Application/chrome.exe")
 
 # CDP port (must match the script below)
 CDP_PORT = 9333
-# Driver profile (cloned from user's real profile so the visible window
-# looks like the user's Chrome but doesn't lock their main profile)
-DRIVER_PROFILE = Path(os.path.expandvars(r"%LOCALAPPDATA%/Temp/sonic-sounds-driver"))
-USER_PROFILE = Path(os.path.expandvars(r"%LOCALAPPDATA%/Google/Chrome/User Data"))
+DRIVER_PROFILE = Path(tempfile.gettempdir()) / "sonic-sounds-driver"
+USER_PROFILE = Path.home() / "AppData" / "Local" / "Google" / "Chrome" / "User Data"
 
 # Default target
 DEFAULT_URL = "http://127.0.0.1:8765/site/library.html"
-DEFAULT_OUT_DIR = Path(r"C:/Users/lion_/AppData/Local/Temp/sonic-sounds-smoke")
+DEFAULT_OUT_DIR = Path(tempfile.gettempdir()) / "sonic-sounds-smoke"
 
 
 def _find_chromium_headless() -> Path | None:

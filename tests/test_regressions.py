@@ -28,7 +28,7 @@ def _fresh_test_db() -> Path:
     tmp = Path(tempfile.mkdtemp())
     p = tmp / "regression.db"
     conn = sqlite3.connect(str(p))
-    conn.executescript((PROJECT_ROOT / "db" / "schema.sql").read_text(encoding="utf-8"))
+    conn.executescript((PROJECT_ROOT / "src" / "db" / "schema.sql").read_text(encoding="utf-8"))
     conn.commit()
     conn.close()
     # Reset the per-thread cache so the new path is used.

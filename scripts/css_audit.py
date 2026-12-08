@@ -31,8 +31,8 @@ SITE_DIR = ROOT / "site"
 # Patterns for finding color literals
 COLOR_PATTERNS = [
     re.compile(r"#[0-9a-fA-F]{3,8}\b"),  # hex
-    re.compile(r"\brgba?\(\s*\d"),           # rgb/rgba
-    re.compile(r"\bhsla?\(\s*\d"),          # hsl/hsla
+    re.compile(r"\brgba?\([^)]+\)"),         # rgb/rgba
+    re.compile(r"\bhsla?\([^)]+\)"),         # hsl/hsla
 ]
 
 
