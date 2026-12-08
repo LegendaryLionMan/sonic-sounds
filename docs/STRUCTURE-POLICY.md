@@ -101,8 +101,7 @@ to the project source files, run the mirror loop:
 PROJ='C:\Users\lion_\Documents\Projects\sonic-sounds'
 ONE='C:\Users\lion_\OneDrive\Hermes\Agents\planning\sonic-sounds'
 cd "$PROJ" && find . -type f -not -path "./.git/*" -not -path "./.od-skills/*" \
-    -not -path "./music/archive/*" -not -path "./site/prototypes/screenshots/*" \
-    -not -path "./tests/screenshots/*" | while read f; do
+    -not -path "./archive/*" -not -path "./albums/*" | while read f; do
   [ ! -f "$ONE/$f" ] || [ "$(md5sum "$PROJ/$f" | cut -c1-32)" != "$(md5sum "$ONE/$f" | cut -c1-32)" ] \
     && mkdir -p "$(dirname "$ONE/$f")" && cp "$PROJ/$f" "$ONE/$f"
 done
@@ -110,8 +109,7 @@ done
 
 ### R8. Canonical scripts live in `scripts/` (NEW v2.2).
 
-As of v2.2, all canonical Python helpers live at `scripts/`. Per-album
-prompt mirrors live at `scripts/prompts/<slug>.md` (one file per track).
+As of v0.4.0, canonical helper scripts live at `scripts/`. Per-album prompt mirrors live inside each album workspace under `albums/<slug>/prompts/` or `albums/<slug>/scripts/prompts/` (managed via `src/sonic_sounds/storage.py`).
 
 | Script | Purpose | Per-album inputs | Per-album outputs |
 |---|---|---|---|
@@ -285,11 +283,11 @@ output path.
 **The 3-way mirror (R7) is canonical ↔ project repo (git) ↔ project mirror (R7 backup).**
 The canonical is the source of truth; the project repo and project mirror are downstream.
 
-**The canonical write sequence for a new track:**
-1. Write prompt to `~/Documents/Projects/sonic-sounds/scripts/prompts/{slug}.md`
-2. Write lyrics to `~/OneDrive/Hermes/albums/{slug}/lyrics/{slug}.md`
-3. `mmx music generate --out ~/OneDrive/Hermes/albums/{slug}/music/{slug}.mp3`
-4. Mirror to project repo (step 1 + step 3 are git-tracked) AND project mirror (R7)
+**The canonical write sequence for a new track (via `AlbumWorkspace`):**
+1. Write prompt to `albums/{album-slug}/scripts/prompts/{track-slug}.md` (or `prompts/{track-slug}.md`)
+2. Write lyrics to `albums/{album-slug}/lyrics/{track-slug}.md` and synced LRC to `lyrics-lrc/{track-slug}.lrc`
+3. Render/import mastered audio to `albums/{album-slug}/music/{track-slug}.mp3`
+4. Keep local `albums/{album-slug}/` and OneDrive `~/OneDrive/Hermes/albums/{album-slug}/` mirrored via `AlbumWorkspace`
 
 **Enforcement:**
 - Pre-commit hook at `~/Documents/Projects/sonic-sounds/.git/hooks/pre-commit` blocks

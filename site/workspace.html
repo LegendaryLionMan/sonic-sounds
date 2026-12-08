@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sonic-sounds · workspace</title>
+<meta name="description" content="Unified 3-pane AI album production workspace: Studio, Suno-inspired Create deck, Library, and 12-folder Album Vault.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Bebas+Neue&family=Caveat:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site/themes.css">
+<link rel="stylesheet" href="/site/header-player.css">
+<link rel="stylesheet" href="/site/workspace.css">
+</head>
+<body>
+
+<div class="ws-shell" id="ws-shell">
+  <!-- LEFT RAIL: Navigation, Album Switcher, Theme & mmx Readiness -->
+  <aside class="ws-rail" aria-label="Workspace navigation">
+    <div class="ws-brand">
+      <span class="ws-brand-title">SONIC SOUNDS</span>
+      <span class="ws-badge">v0.4.0</span>
+    </div>
+
+    <button type="button" class="ws-cta" id="btn-new-album">
+      <span>+</span>
+      <span>Quick Create Album</span>
+    </button>
+
+    <nav class="ws-nav" aria-label="Primary workspace views">
+      <button type="button" class="ws-nav-btn is-active" data-view="studio">
+        <span>Studio &amp; Tracks</span>
+        <span class="ws-kbd">1</span>
+      </button>
+      <button type="button" class="ws-nav-btn" data-view="create">
+        <span>Create Deck (Suno + mmx)</span>
+        <span class="ws-kbd">2</span>
+      </button>
+      <button type="button" class="ws-nav-btn" data-view="library">
+        <span>Library &amp; Discography</span>
+        <span class="ws-kbd">3</span>
+      </button>
+      <button type="button" class="ws-nav-btn" data-view="vault">
+        <span>Maren Sol Vault (12 Folders)</span>
+        <span class="ws-kbd">4</span>
+      </button>
+    </nav>
+
+    <div>
+      <p class="ws-section-label">Albums</p>
+      <div class="ws-album-list" id="ws-album-list">
+        <span class="ws-muted">Loading albums...</span>
+      </div>
+    </div>
+
+    <div class="ws-rail-footer">
+      <div class="ws-mmx-pill" id="ws-mmx-pill" title="MiniMax mmx CLI status">
+        <span><span class="ws-dot" id="ws-mmx-dot"></span> <span id="ws-mmx-text">mmx checking...</span></span>
+      </div>
+
+      <div data-theme-mount></div>
+
+      <div class="ws-legacy-links" aria-label="Classic views">
+        <a href="/site/studio.html">Classic Studio</a>
+        <a href="/site/library.html">Cassette Wall</a>
+        <a href="/site/albums.html">Albums</a>
+        <a href="/site/intake.html">26-Q Intake</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER STAGE -->
+  <main class="ws-stage" id="ws-stage">
+    <section class="ws-hero" id="ws-hero">
+      <img class="ws-hero-cover" id="ws-hero-cover" src="/site/assets/cassette-yellow-tape.jpg" alt="Album cover">
+      <div class="ws-hero-body">
+        <div class="ws-hero-top">
+          <div>
+            <div class="ws-hero-eyebrow" id="ws-hero-eyebrow">loading album...</div>
+            <h1 class="ws-hero-title" id="ws-hero-title">—</h1>
+          </div>
+          <div class="ws-hero-actions">
+            <button type="button" class="ws-btn ws-btn-primary" id="btn-play-album">▷ Play Album</button>
+            <button type="button" class="ws-btn" id="btn-scaffold-vault">Scaffold 12 Folders</button>
+            <button type="button" class="ws-btn" id="btn-open-vault">Open Vault</button>
+          </div>
+        </div>
+        <div class="ws-hero-dna" id="ws-hero-dna">Select or create an album to inspect its pipeline, tracks, and 12-folder vault.</div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: STUDIO (12-Layer Stepper + Tracklist) -->
+    <section class="ws-view is-active" id="view-studio" data-view-panel="studio">
+      <div class="ws-card">
+        <div class="ws-card-head">
+          <h2 class="ws-card-title">12-Layer Production Pipeline</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="ws-status-toast" id="ws-pipeline-status">Click any layer to inspect folder or run build</span>
+            <button type="button" class="ws-btn" id="btn-run-layer">Run Selected Layer</button>
+          </div>
+        </div>
+        <div class="ws-layers" id="ws-layers"></div>
+      </div>
+
+      <div class="ws-card">
+        <div class="ws-card-head">
+          <h2 class="ws-card-title">Tracklist</h2>
+          <span class="ws-muted" id="ws-tracks-summary">0 tracks</span>
+        </div>
+        <div class="ws-tracks" id="ws-tracks">
+          <span class="ws-muted">No tracks for this album yet. Use Create Deck to seed tracks.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SUNO-INSPIRED CREATE + MMX DECK -->
+    <section class="ws-view" id="view-create" data-view-panel="create">
+      <div class="ws-card">
+        <div class="ws-card-head">
+          <h2 class="ws-card-title">Quick Create Album (2 Clicks)</h2>
+          <div class="ws-mode-tabs" role="tablist">
+            <button type="button" class="ws-tab-btn is-active" data-create-mode="simple">Simple Prompt</button>
+            <button type="button" class="ws-tab-btn" data-create-mode="custom">Custom / Sonic DNA</button>
+          </div>
+        </div>
+
+        <form id="ws-create-form" class="ws-form-grid">
+          <div class="ws-field">
+            <label for="qc-title">Album Title *</label>
+            <input class="ws-input" id="qc-title" name="title" type="text" placeholder="e.g. Harbor Lights After Rain" required>
+          </div>
+          <div class="ws-field">
+            <label for="qc-artist">Artist Persona</label>
+            <input class="ws-input" id="qc-artist" name="artist" type="text" value="Maren Sol" placeholder="Maren Sol">
+          </div>
+
+          <div class="ws-field is-full">
+            <label for="qc-prompt">Song / Album Concept Prompt</label>
+            <textarea class="ws-textarea" id="qc-prompt" name="prompt" placeholder="Late-night coastal tram rides, warm cassette tape hiss, crisp clean electric guitar harmonics..."></textarea>
+          </div>
+
+          <div class="ws-field is-full">
+            <label>Style Chips (click to compose Sonic DNA)</label>
+            <div class="ws-chips" id="ws-style-chips"></div>
+          </div>
+
+          <div class="ws-field" data-custom-only>
+            <label for="qc-dna">Sonic DNA (M09 Guardrail)</label>
+            <input class="ws-input" id="qc-dna" name="sonic_dna" type="text" placeholder="dream-pop, tape-warmth, coastal-indie">
+          </div>
+          <div class="ws-field" data-custom-only>
+            <label for="qc-bpm">Target BPM / Vibe</label>
+            <input class="ws-input" id="qc-bpm" name="bpm" type="text" placeholder="96 BPM · wistful nocturnal">
+          </div>
+
+          <div class="ws-field is-full" data-custom-only>
+            <label for="qc-tracks">Initial Tracks (one per line)</label>
+            <textarea class="ws-textarea" id="qc-tracks" name="tracks" placeholder="01Harbor Tram&#10;Sodium Streetlights&#10;Salt on the Glass"></textarea>
+          </div>
+
+          <div class="ws-field is-full" style="flex-direction:row;align-items:center;justify-content:space-between;">
+            <span class="ws-status-toast" id="qc-status">Ready to scaffold DB + 12-folder Maren Sol vault.</span>
+            <button type="submit" class="ws-btn ws-btn-primary">Create Album + Open Vault</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="ws-card">
+        <div class="ws-card-head">
+          <h2 class="ws-card-title">MiniMax mmx Multimodality Workbench</h2>
+          <span class="ws-muted">Unified via src/sonic_sounds/mmx.py</span>
+        </div>
+        <div class="ws-mmx-grid" id="ws-mmx-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: LIBRARY -->
+    <section class="ws-view" id="view-library" data-view-panel="library">
+      <div class="ws-card">
+        <div class="ws-card-head">
+          <h2 class="ws-card-title">Album Library</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input class="ws-input" id="lib-search" type="search" placeholder="Filter by title or DNA..." style="width:210px;">
+            <select class="ws-select" id="lib-status-filter" style="width:130px;">
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
+        </div>
+        <div class="ws-library-grid" id="ws-library-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: MAREN SOL 12-FOLDER VAULT -->
+    <section class="ws-view" id="view-vault" data-view-panel="vault">
+      <div class="ws-card">
+        <div class="ws-card-head">
+          <h2 class="ws-card-title">Maren Sol Album Storage Vault</h2>
+          <span class="ws-status-toast" id="ws-vault-summary">Scanning...</span>
+        </div>
+        <div class="ws-vault-folders" id="ws-vault-folders"></div>
+      </div>
+
+      <div class="ws-card">
+        <div class="ws-card-head">
+          <h2 class="ws-card-title" id="ws-vault-folder-title">Files</h2>
+          <span class="ws-muted" id="ws-vault-root-label"></span>
+        </div>
+        <div class="ws-vault-split">
+          <div class="ws-file-list" id="ws-file-list">
+            <span class="ws-muted">Select a folder above.</span>
+          </div>
+          <div class="ws-preview-box" id="ws-preview-box">
+            <span class="ws-muted">Select any artwork, lyric `.md`, `.lrc`, or manifest file to preview it here.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RIGHT INSPECTOR: Waveform + Suno Lyrics Editor + Activity Feed -->
+  <aside class="ws-inspector" aria-label="Track and activity inspector">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div class="ws-mode-tabs">
+        <button type="button" class="ws-tab-btn is-active" data-inspector-tab="track">Track &amp; Lyrics</button>
+        <button type="button" class="ws-tab-btn" data-inspector-tab="activity">Activity</button>
+      </div>
+      <span class="ws-badge" id="ws-inspector-badge">no track</span>
+    </div>
+
+    <!-- TRACK & LYRICS TAB -->
+    <div id="inspector-track" style="display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <div class="ws-hero-eyebrow" id="insp-track-meta">Select any track in Studio</div>
+        <h3 style="margin:3px 0 8px;font-size:1.1rem;" id="insp-track-title">—</h3>
+        <div class="ws-waveform" id="ws-waveform" aria-hidden="true"></div>
+      </div>
+
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="ws-btn ws-btn-primary" id="btn-insp-play" style="flex:1;justify-content:center;">▷ Play in Header Deck</button>
+        <button type="button" class="ws-btn" id="btn-save-lyrics">Save Lyrics</button>
+      </div>
+
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span class="ws-section-label" style="margin:0;">Suno Structure Tags</span>
+          <div class="ws-mode-tabs">
+            <button type="button" class="ws-tab-btn is-active" data-lyric-kind="markdown">MD</button>
+            <button type="button" class="ws-tab-btn" data-lyric-kind="lrc">LRC</button>
+          </div>
+        </div>
+        <div class="ws-metatags" id="ws-metatags">
+          <button type="button" class="ws-metatag-btn" data-tag="[Intro]">[Intro]</button>
+          <button type="button" class="ws-metatag-btn" data-tag="[Verse 1]">[Verse 1]</button>
+          <button type="button" class="ws-metatag-btn" data-tag="[Pre-Chorus]">[Pre-Chorus]</button>
+          <button type="button" class="ws-metatag-btn" data-tag="[Chorus]">[Chorus]</button>
+          <button type="button" class="ws-metatag-btn" data-tag="[Bridge]">[Bridge]</button>
+          <button type="button" class="ws-metatag-btn" data-tag="[Outro]">[Outro]</button>
+        </div>
+      </div>
+
+      <textarea class="ws-lyrics-editor" id="ws-lyrics-editor" placeholder="Select a track to view or write Markdown / synced LRC lyrics..."></textarea>
+      <div class="ws-status-toast" id="ws-lyrics-status"></div>
+    </div>
+
+    <!-- ACTIVITY TAB -->
+    <div id="inspector-activity" style="display:none;flex-direction:column;gap:12px;">
+      <div>
+        <p class="ws-section-label">Locked Decisions</p>
+        <div class="ws-feed" id="ws-decisions-feed"><span class="ws-muted">None loaded.</span></div>
+      </div>
+      <div>
+        <p class="ws-section-label">Build Jobs &amp; Events</p>
+        <div class="ws-feed" id="ws-events-feed"><span class="ws-muted">No recent events.</span></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script src="/site/themes.js"></script>
+<script src="/site/header-player.js"></script>
+<script src="/site/workspace.js" defer></script>
+</body>
+</html>

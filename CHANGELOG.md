@@ -8,6 +8,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.4.0] — 2026-12-08
+
+### Added
+- **Suno-Inspired 3-Pane Unified Workspace (`site/workspace.html`, `site/workspace.css`, `site/workspace.js`)**:
+  - Consolidated workflow into Left Rail (`+ Quick Create Album`, 4 view tabs `1`–`4`, instant Album Switcher, live `mmx` badge, `[data-theme-mount]`), Center Stage (`Studio`, `Create Deck` with clickable style chips & MiniMax `mmx` cards, `Library`, and `Maren Sol Vault`), and Right Inspector (waveform, Suno metatags `[Intro]`/`[Verse 1]`/`[Chorus]`/`[Bridge]`/`[Outro]`, Markdown/LRC lyrics editor, live activity feed).
+  - Updated root redirect (`GET /` -> `302 /site/workspace.html`) while preserving all classic pages with quick `⚡ Workspace` topbar links.
+  - Added public `window.HeaderPlayer` bridge (`loadAlbum`, `playTrack`, `playTrackById`, `togglePlay`, `getState`, `refreshLyrics`), `'header-player:state'` custom events, and `/api/tracks/<id>/lyrics` syncing in `site/header-player.js`.
+- **Canonical Maren Sol (`Half-Light-Hours`) Album Storage Engine (`src/sonic_sounds/storage.py`)**:
+  - Added `MAREN_SOL_FOLDERS` (12 canonical folders), `LAYER_STORAGE_MAP`, `AlbumWorkspace` with dual-root local + case-insensitive OneDrive resolution (`SONIC_SOUNDS_ALBUMS_ROOT` override for isolated tests), and `safe_rel_path()` traversal defense.
+  - Added HTTP endpoints in `src/build/handlers_albums.py`: `POST /api/albums/quick-create`, `GET /api/albums/<id>/storage`, `POST /api/albums/<id>/scaffold`, `GET /api/albums/<id>/storage/file` (`403` on path traversal), and `GET/PUT /api/tracks/<id>/lyrics`.
+  - Refactored `/api/albums/<id>/cover`, `/api/assets/<id>`, and `/api/audio/<id>` in `src/build/serve.py` to use `AlbumWorkspace.resolve_file()`.
+- **Documentation, Skills & Tests**:
+  - Added `docs/UX-ARCHITECTURE.md` and `.github/skills/sonic-sounds-storage/SKILL.md`.
+  - Updated `.github/skills/sonic-sounds-{pipeline,mmx,qa}/SKILL.md` and `.agents/skills/album-studio-day-ship-pattern/SKILL.md`.
+  - Added `tests/test_storage_and_workspace.py` covering storage scaffolding, traversal blocks, quick-create, lyrics editing, and workspace routes.
+
+### Removed
+- **Legacy Prototype & Doc Clutter Purge**:
+  - Removed obsolete prototype/exploration folders (`site/penpot-pages/`, `site/mixtape85/`, `site/templates/`, `site/premium-cassette-animations.html`, `docs/assets/screenshots/`, `docs/research/`, `tests/screenshots/`).
+  - Migrated legacy track prompts out of `scripts/prompts/` into `albums/twenty-two/prompts/`.
+
+---
+
 ## [0.3.0] — 2026-12-08
 
 ### Added

@@ -259,3 +259,261 @@ async def list_album_sessions(album_id: str):
     from db import sessions as db_sessions
     rows = await _run(db_sessions.list_sessions, album_id=album_id)
     return jsonify(rows)
+
+
+# ============================================================
+# Quick Create & Canonical Album Storage Vault (v0.4.0)
+# ============================================================
+
+@albums_bp.route("/api/albums/quick-create", methods=["POST"])
+async def quick_create_album():
+    """Single-step album creation: Artist + Album + Brief + Tracks + 12-folder Vault."""
+    from sonic_sounds.storage import AlbumWorkspace, slugify_segment
+
+    payload: dict[str, Any] = await request.get_json(silent=True) or {}
+    title = (payload.get("title") or "").strip()
+    if not title:
+        return jsonify({"error": "missing required field: title"}), 400
+
+    requested_id = (payload.get("id") or "").strip()
+    artist_name = (payload.get("artist") or "Maren Sol").strip() or "Maren Sol"
+    sonic_dna = (payload.get("sonic_dna") or payload.get("m09_sonic_dna") or "").strip() or None
+    prompt_text = (payload.get("prompt") or "").strip()
+    vibe_text = (payload.get("vibe") or "").strip()
+    bpm = payload.get("bpm")
+    raw_tracks = payload.get("tracks") or []
+    do_scaffold = payload.get("scaffold", True) is not False
+    do_open_session = payload.get("open_session", True) is not False
+
+    def _create_all():
+        from db import album_briefs as db_briefs
+        from db import albums as _db_albums
+        from db import sessions as db_sessions
+
+        if requested_id:
+            if "/" in requested_id or "\\" in requested_id or ".." in requested_id:
+                return {"_error": ("invalid album id", 400)}
+            if _db_albums.get_album(requested_id) is not None:
+                return {"_error": (f"album already exists: {requested_id}", 409)}
+            album_id = requested_id
+        else:
+            base_slug = slugify_segment(title)
+            album_id = base_slug
+            suffix = 2
+            while _db_albums.get_album(album_id) is not None:
+                album_id = f"{base_slug}-{suffix}"
+                suffix += 1
+
+        artist_id = (payload.get("artist_id") or "").strip() or slugify_segment(artist_name)
+        artist = _db_albums.get_artist(artist_id)
+        if artist is None:
+            artist = _db_albums.create_artist(
+                artist_id,
+                artist_name,
+                persona=vibe_text or sonic_dna or "AI-assisted studio artist",
+                is_fictional=True,
+            )
+
+        album = _db_albums.create_album(
+            album_id,
+            title,
+            artist["id"],
+            status="active",
+            m09_sonic_dna=sonic_dna,
+        )
+
+        created_tracks = []
+        if isinstance(raw_tracks, list):
+            for idx, item in enumerate(raw_tracks, start=1):
+                if isinstance(item, str):
+                    t_title = item.strip()
+                    t_mood = vibe_text or None
+                    t_dur = None
+                elif isinstance(item, dict):
+                    t_title = (item.get("title") or "").strip()
+                    t_mood = (item.get("mood") or vibe_text or "").strip() or None
+                    t_dur = item.get("duration_sec")
+                else:
+                    continue
+                if not t_title:
+                    continue
+                created_tracks.append(
+                    _db_albums.create_track(
+                        album_id,
+                        idx,
+                        t_title,
+                        mood=t_mood,
+                        duration_sec=t_dur,
+                    )
+                )
+
+        brief_payload = {
+            "questions": {
+                "M01_concept": prompt_text or vibe_text or title,
+                "M03_genre": sonic_dna or "",
+                "M08_artist": artist_name,
+                "M09_sonicDNA": sonic_dna or "",
+            },
+            "sonic_dna": {
+                "raw": sonic_dna or "",
+                "vibe": vibe_text,
+                "bpm": bpm,
+            },
+        }
+        db_briefs.upsert_brief(
+            album_id,
+            brief_payload,
+            sonic_dna=brief_payload["sonic_dna"],
+        )
+
+        workspace_info = None
+        if do_scaffold:
+            workspace_info = AlbumWorkspace(album_id).scaffold(
+                title=title,
+                artist=artist_name,
+                sonic_dna=sonic_dna,
+            )
+
+        session = None
+        session_note = None
+        if do_open_session:
+            try:
+                session = db_sessions.open_session(album_id)
+                if session is None:
+                    session_note = "Max active sessions limit reached; open manually after pausing another session."
+            except Exception as exc:
+                session_note = str(exc)
+
+        return {
+            "album": album,
+            "artist": artist,
+            "tracks": created_tracks,
+            "session": session,
+            "session_note": session_note,
+            "workspace": workspace_info,
+        }
+
+    result = await _run(_create_all)
+    if "_error" in result:
+        msg, code = result["_error"]
+        return jsonify({"error": msg}), code
+    return jsonify(result), 201
+
+
+@albums_bp.route("/api/albums/<album_id>/storage", methods=["GET"])
+async def get_album_storage(album_id: str):
+    """Return canonical 12-folder Maren Sol storage inventory for an album."""
+    from sonic_sounds.storage import AlbumWorkspace
+
+    album = await _run(db_albums.get_album, album_id)
+    if album is None:
+        return jsonify({"error": f"album not found: {album_id}"}), 404
+    try:
+        inv = await asyncio.to_thread(lambda: AlbumWorkspace(album_id).inventory())
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(inv)
+
+
+@albums_bp.route("/api/albums/<album_id>/scaffold", methods=["POST"])
+async def scaffold_album_storage(album_id: str):
+    """Ensure the canonical 12-folder Maren Sol layout exists on disk for an album."""
+    from sonic_sounds.storage import AlbumWorkspace
+
+    album = await _run(db_albums.get_album, album_id)
+    if album is None:
+        return jsonify({"error": f"album not found: {album_id}"}), 404
+    artist = await _run(db_albums.get_artist, album["primary_artist_id"])
+    artist_name = artist["name"] if artist else None
+    try:
+        res = await asyncio.to_thread(
+            lambda: AlbumWorkspace(album_id).scaffold(
+                title=album["title"],
+                artist=artist_name,
+                sonic_dna=album.get("m09_sonic_dna"),
+            )
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify(res)
+
+
+@albums_bp.route("/api/albums/<album_id>/storage/file", methods=["GET"])
+async def get_album_storage_file(album_id: str):
+    """Stream or preview a file inside an album's canonical storage safely."""
+    import mimetypes
+    from quart import send_file
+    from sonic_sounds.storage import AlbumWorkspace
+
+    rel = (request.args.get("path") or "").strip()
+    if not rel:
+        return jsonify({"error": "missing required query param: path"}), 400
+
+    album = await _run(db_albums.get_album, album_id)
+    if album is None:
+        return jsonify({"error": f"album not found: {album_id}"}), 404
+
+    try:
+        ws = AlbumWorkspace(album_id)
+        resolved = await asyncio.to_thread(ws.resolve_file, rel)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 403
+
+    if resolved is None:
+        return jsonify({"error": f"file not found: {rel}"}), 404
+
+    as_attachment = request.args.get("download") in ("1", "true", "yes")
+    ext = resolved.suffix.lower()
+    mime, _ = mimetypes.guess_type(str(resolved))
+    if ext in (".md", ".lrc", ".txt"):
+        mime = "text/plain; charset=utf-8"
+    return await send_file(
+        str(resolved),
+        mimetype=mime or "application/octet-stream",
+        as_attachment=as_attachment,
+        attachment_filename=resolved.name if as_attachment else None,
+    )
+
+
+@albums_bp.route("/api/tracks/<track_id>/lyrics", methods=["GET"])
+async def get_track_lyrics(track_id: str):
+    """Return Markdown lyrics and synced LRC text for a track."""
+    from sonic_sounds.storage import AlbumWorkspace
+
+    track = await _run(db_albums.get_track, track_id)
+    if track is None:
+        return jsonify({"error": f"track not found: {track_id}"}), 404
+
+    data = await asyncio.to_thread(
+        lambda: AlbumWorkspace(track["album_id"]).read_track_lyrics(track)
+    )
+    return jsonify(data)
+
+
+@albums_bp.route("/api/tracks/<track_id>/lyrics", methods=["PUT"])
+async def put_track_lyrics(track_id: str):
+    """Save Markdown lyrics and/or LRC timings for a track into its canonical vault."""
+    from sonic_sounds.storage import AlbumWorkspace
+
+    track = await _run(db_albums.get_track, track_id)
+    if track is None:
+        return jsonify({"error": f"track not found: {track_id}"}), 404
+
+    payload: dict[str, Any] = await request.get_json(silent=True) or {}
+    md = payload.get("markdown")
+    lrc = payload.get("lrc")
+    if md is None and lrc is None:
+        return jsonify({"error": "provide markdown and/or lrc"}), 400
+    if md is not None and not isinstance(md, str):
+        return jsonify({"error": "markdown must be a string"}), 400
+    if lrc is not None and not isinstance(lrc, str):
+        return jsonify({"error": "lrc must be a string"}), 400
+
+    updated = await _run(
+        lambda: AlbumWorkspace(track["album_id"]).write_track_lyrics(
+            track,
+            markdown=md,
+            lrc=lrc,
+        )
+    )
+    return jsonify(updated)

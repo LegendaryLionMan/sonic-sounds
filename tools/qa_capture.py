@@ -68,7 +68,7 @@ def _generate_elements_map(studio_png: Path, out_path: Path) -> None:
 
     w, h = base.size
     header_h = 84
-    footer_h = 78
+    footer_h = 96
     canvas = Image.new("RGBA", (w, h + header_h + footer_h), (10, 12, 18, 255))
     canvas.paste(base, (0, header_h))
 
@@ -83,20 +83,19 @@ def _generate_elements_map(studio_png: Path, out_path: Path) -> None:
         font_tag = font_title
 
     # Title strip
-    draw.text((28, 18), "SONIC SOUNDS · STUDIO ELEMENTS MAP", fill=(240, 197, 60, 255), font=font_title)
+    draw.text((28, 18), "SONIC SOUNDS v0.4.0 · 3-PANE WORKSPACE ELEMENTS MAP", fill=(240, 197, 60, 255), font=font_title)
     draw.text(
         (28, 48),
-        "Persistent Header Music Player · Session Lifecycle · 12-Layer Pipeline · Track Streamer · Live Events & Decisions",
+        "Header Cassette Deck · Left Album & View Rail · Center Studio/Create/Vault Stage · Right Track & Suno Lyrics Inspector",
         fill=(148, 163, 184, 255),
         font=font_sub,
     )
 
     callouts = [
-        ("1. HEADER PLAYER (78x46 cassette, 7-btn transport, 15 keys)", (14, header_h + 4, w - 14, header_h + 74), (45, 216, 240, 255), (24, header_h + 76)),
-        ("2. TOPBAR & THEME PICKER (6 themes, guide, Cmd+K)", (14, header_h + 98, w - 14, header_h + 158), (240, 197, 60, 255), (w - 430, header_h + 162)),
-        ("3. SESSION SIDEBAR (Pause / Resume / Complete)", (22, header_h + 188, 376, h + header_h - 14), (242, 92, 176, 255), (26, h + header_h + 12)),
-        ("4. 12-LAYER PIPELINE (INVOKE mmx 1.0.31 actions)", (396, header_h + 188, w - 22, header_h + 620), (45, 216, 240, 255), (404, header_h + 626)),
-        ("5. COVER ART & TRACKS (HTTP Range 206 streaming)", (396, header_h + 660, w - 22, h + header_h - 14), (76, 175, 80, 255), (404, h + header_h + 12)),
+        ("1. HEADER CASSETTE PLAYER (78x46 cassette, 7-btn transport)", (10, header_h + 2, w - 10, header_h + 74), (45, 216, 240, 255), (20, header_h + 78)),
+        ("2. LEFT RAIL (Quick Create, Views 1-4, Album Switcher, Themes)", (6, header_h + 84, 268, h + header_h - 8), (242, 92, 176, 255), (16, h + header_h + 8)),
+        ("3. CENTER STAGE (12-Layer Pipeline, Tracklist, Suno Deck, 12-Folder Vault)", (278, header_h + 84, w - 368, h + header_h - 8), (240, 197, 60, 255), (278, h + header_h + 38)),
+        ("4. RIGHT INSPECTOR (Waveform, Metatags, MD/LRC Lyrics, Activity)", (w - 358, header_h + 84, w - 6, h + header_h - 8), (76, 175, 80, 255), (w - 490, h + header_h + 8)),
     ]
 
     for label, box, color, label_pos in callouts:
@@ -107,7 +106,7 @@ def _generate_elements_map(studio_png: Path, out_path: Path) -> None:
         draw.text((lx + 8, ly + 4), label, fill=color, font=font_tag)
 
     draw.text(
-        (28, h + header_h + 46),
+        (28, h + header_h + 70),
         "Captured deterministically in headless Chromium via tools/qa_capture.py",
         fill=(100, 116, 139, 255),
         font=font_sub,
@@ -170,19 +169,19 @@ def main() -> int:
 
         session_id = _ensure_studio_session(base_url)
         shots = [
-            ("01_studio_mixtape85.png", f"{base_url}/site/studio.html?session={session_id}", "mixtape85"),
-            ("02_library_wall.png", f"{base_url}/site/library.html", "mixtape85"),
-            ("03_albums_dashboard.png", f"{base_url}/site/albums.html", "mixtape85"),
-            ("04_intake_form.png", f"{base_url}/site/intake.html", "mixtape85"),
-            ("05_theme_tokyo_night.png", f"{base_url}/site/studio.html?session={session_id}", "tokyo-night"),
-            ("06_theme_catppuccin_latte.png", f"{base_url}/site/library.html", "catppuccin-latte"),
+            ("01_workspace_studio.png", f"{base_url}/site/workspace.html", "mixtape85", None),
+            ("02_workspace_create.png", f"{base_url}/site/workspace.html", "mixtape85", "create"),
+            ("03_workspace_vault.png", f"{base_url}/site/workspace.html", "mixtape85", "vault"),
+            ("04_library_wall.png", f"{base_url}/site/library.html", "mixtape85", None),
+            ("05_theme_tokyo_night.png", f"{base_url}/site/workspace.html", "tokyo-night", None),
+            ("06_theme_catppuccin_latte.png", f"{base_url}/site/workspace.html", "catppuccin-latte", None),
         ]
 
         console_errors: list[str] = []
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True)
             context = browser.new_context(viewport={"width": 1280, "height": 800})
-            for filename, url, theme in shots:
+            for filename, url, theme, click_view in shots:
                 page = context.new_page()
                 page.on("pageerror", lambda err, fn=filename: console_errors.append(f"{fn} pageerror: {err}"))
                 page.on(
@@ -199,6 +198,16 @@ def main() -> int:
                 page.goto(url, wait_until="networkidle", timeout=20000)
                 page.evaluate("(t) => { if (window.Themes) window.Themes.set(t); }", theme)
                 page.wait_for_timeout(450)
+                if click_view:
+                    nav = page.locator(f'.ws-nav-btn[data-view="{click_view}"]')
+                    if nav.count() > 0:
+                        nav.first.click()
+                        page.wait_for_timeout(350)
+                    if click_view == "create":
+                        custom_btn = page.locator('[data-create-mode="custom"]')
+                        if custom_btn.count() > 0:
+                            custom_btn.first.click()
+                            page.wait_for_timeout(200)
                 skip_btn = page.locator("button:has-text('Skip tutorial')")
                 if skip_btn.count() > 0 and skip_btn.first.is_visible():
                     skip_btn.first.click()
@@ -208,7 +217,7 @@ def main() -> int:
                 print(f"Captured qa_screenshots/{filename}")
             browser.close()
 
-        _generate_elements_map(QA_DIR / "01_studio_mixtape85.png", MAP_PATH)
+        _generate_elements_map(QA_DIR / "01_workspace_studio.png", MAP_PATH)
         print(f"Generated {MAP_PATH.relative_to(ROOT)}")
 
         if console_errors:

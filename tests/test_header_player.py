@@ -13,7 +13,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SITE = PROJECT_ROOT / "site"
-PAGES = ["albums.html", "studio.html", "library.html", "album.html", "index.html", "intake.html", "dashboard.html"]
+PAGES = ["workspace.html", "albums.html", "studio.html", "library.html", "album.html", "index.html", "intake.html", "dashboard.html"]
 
 
 class TestHeaderPlayerMountedOnAllPages(unittest.TestCase):

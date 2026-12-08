@@ -371,15 +371,14 @@ All assets live in the canonical location: `~/OneDrive/Hermes/albums/Half-Light-
 
 ## 7.5 Screenshots
 
-Page captures live in [`docs/assets/screenshots/`](assets/screenshots/README.md) (mirrored to `~/OneDrive/Hermes/Agents/planning/sonic-sounds/docs/assets/screenshots/` per R7). The naming convention is:
+Deterministic Playwright captures live in [`qa_screenshots/`](../qa_screenshots/) and are regenerated via `python tools/qa_capture.py`:
 
-- `01-studio.png` — Maren Sol's session view
-- `02-albums.png` — Album grid
-- `03-library.png` — Cassette wall
-- `04-intake.png` — Intake form
-- `05-guide.png` — Interactive user guide overlay
-
-To capture a fresh screenshot: open the relevant URL in Chrome, take a screenshot (Win+Shift+S, the Snipping Tool, or your favorite capture tool), and drop the PNG into this folder. The README.md in the folder documents the convention.
+- `01_workspace_studio.png` — Unified 3-pane workspace (Studio view)
+- `02_workspace_create.png` — Suno-inspired Create prompt & style-chip view
+- `03_workspace_vault.png` — 12-folder Maren Sol Album Storage Vault browser
+- `04_library_wall.png` — Cassette wall
+- `05_theme_tokyo_night.png` — Tokyo Night theme capture
+- `06_theme_catppuccin_latte.png` — Catppuccin Latte theme capture
 
 ---
 

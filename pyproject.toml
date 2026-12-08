@@ -2,7 +2,7 @@
 
 [project]
 name = "sonic-sounds"
-version = "0.3.0"
+version = "0.4.0"
 description = "Local-first music-album design + production studio with a 12-layer SQLite build pipeline, persistent cassette player, and MiniMax mmx multimodality."
 readme = "README.md"
 requires-python = ">=3.11"

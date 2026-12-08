@@ -261,7 +261,7 @@ Restraint. Cassettes are physical objects, not animated ones.
 - **On hover (cards):** scale 1 → 1.02, 200ms ease-out
 - **On hover (buttons):** translate-y 0 → 2px, 180ms ease-out
 
-**The 4 CSS animation primitives** are documented separately at `site/premium-cassette-animations.html` and rendered as animated GIFs in `assets/premium-animations/`:
+**The 4 CSS animation primitives** are documented in `site/themes.css` and `site/workspace.css` and rendered as animated GIFs in `assets/premium-animations/`:
 1. Mesh drift (12s linear hue-rotate)
 2. Reel spin (4s linear rotate)
 3. Typewriter (4s steps(16) typing)
@@ -286,7 +286,7 @@ Restraint. Cassettes are physical objects, not animated ones.
 | File | Token consumers |
 |---|---|
 | `assets/premium-mixtape85-design-system.png` | All tokens (palette, type, layout, components) |
-| `site/premium-cassette-animations.html` | All tokens + animation primitives |
+| `site/workspace.css` | 3-pane workspace layout + tokens |
 | `assets/premium-animations/01-mesh-drift.gif` | Mesh drift primitive |
 | `assets/premium-animations/02-reel-spin.gif` | Reel spin primitive |
 | `assets/premium-animations/03-typewriter.gif` | Typewriter primitive |

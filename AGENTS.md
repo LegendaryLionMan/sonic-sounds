@@ -48,12 +48,12 @@ Use `src/sonic_sounds/mmx.py` (never invoke raw `mmx` ad-hoc with stale flags):
 ```text
 sonic-sounds/
 ├── src/
-│   ├── sonic_sounds/      # Package metadata, portable paths.py, unified mmx.py
+│   ├── sonic_sounds/      # Package metadata, portable paths.py, storage.py (12-folder vault), mmx.py
 │   ├── build/             # Quart ASGI daemon, blueprints, runner, lock, singleton
 │   ├── db/                # SQLite WAL connection, schema.sql, tracked migrations/, seed
 │   ├── sweepers/          # 5 background health threads (idle_pause, wal, quota, mirror, log)
 │   └── cli.py             # CLI surface (serve, status, list, chat, invoke, finalize, doctor)
-├── site/                  # Zero-build HTML/CSS/JS frontend + 6 themes + header-player
+├── site/                  # Zero-build HTML/CSS/JS frontend (`workspace.html` 3-pane deck + classic views, 6 themes)
 ├── scripts/               # Audio mastering, ID3 tagging, drift guard, CSS/HTML audits
 ├── tests/                 # Full unittest/pytest suite
 ├── e2e/                   # 5-layer E2E orchestrator (API, surfaces, Playwright, lint, 10 advanced suites)
@@ -71,6 +71,7 @@ sonic-sounds/
 | Var | Default | Purpose |
 |---|---|---|
 | `SONIC_SOUNDS_DB_PATH` | `.meta/sonic-sounds.db` | SQLite database file |
+| `SONIC_SOUNDS_ALBUMS_ROOT` | `albums/` | Local root directory for 12-folder album workspaces |
 | `SONIC_SOUNDS_LOCK_PATH` | `.meta/daemon.lock` | Singleton daemon lock |
 | `SONIC_SOUNDS_LOG_PATH` | `.meta/daemon.log` | Daemon log file |
 | `SONIC_SOUNDS_MMX_CMD` | auto-resolved (`mmx`) | Override `mmx` binary path |

@@ -319,12 +319,14 @@
       root.classList.add('is-playing');
       paint();
       saveLS();
+      emitState();
     });
     audio.addEventListener('pause', () => {
       state.isPlaying = false;
       root.classList.remove('is-playing');
       paint();
       saveLS();
+      emitState();
     });
     audio.addEventListener('ended', () => {
       // Repeat-one: replay the same track from 0 (single-track loop).
@@ -488,8 +490,87 @@
     state.audio.src = `/api/audio/${encodeURIComponent(t.id)}`;
     state.audio.load();
     paint();
+    refreshLyricsForTrack(t);
+    emitState();
     if (autoplay) state.audio.play().catch(() => {});
     saveLS();
+  }
+
+  let _lastLyricsTrackId = null;
+  async function refreshLyricsForTrack(track) {
+    if (!state.root || !track || !track.id) return;
+    const body = state.root.querySelector('[data-role="lyrics-body"]');
+    if (!body) return;
+    if (_lastLyricsTrackId === track.id && body.dataset.loadedTrack === track.id) return;
+    _lastLyricsTrackId = track.id;
+    try {
+      const r = await fetch(`${API}/api/tracks/${encodeURIComponent(track.id)}/lyrics`);
+      if (!r.ok) return;
+      const data = await r.json();
+      body.dataset.loadedTrack = track.id;
+      const text = (data.markdown || '').trim() || (data.lrc || '').trim();
+      if (text) {
+        body.innerHTML = `<pre class="hp-lyrics-text" style="white-space:pre-wrap;font:inherit;margin:0;">${esc(text)}</pre>`;
+      } else {
+        body.innerHTML = `<p class="hp-lyrics-empty">Lyrics aren't transcribed yet.<br><span class="hand">Edit them in the Workspace Track Inspector.</span></p>`;
+      }
+    } catch (e) { /* leave fallback */ }
+  }
+
+  function getPublicState() {
+    const cur = state.currentIdx >= 0 ? state.tracks[state.currentIdx] : null;
+    return {
+      albumId: state.album ? state.album.id : state.albumId,
+      album: state.album,
+      tracks: state.tracks,
+      currentIdx: state.currentIdx,
+      currentTrack: cur,
+      isPlaying: !!(state.audio && !state.audio.paused),
+      currentTime: state.currentTime || 0,
+      duration: state.duration || (cur ? (cur.duration_sec || 0) : 0),
+    };
+  }
+
+  function emitState() {
+    window.dispatchEvent(new CustomEvent('header-player:state', { detail: getPublicState() }));
+  }
+
+  async function loadAlbum(albumId, trackIdx = -1, autoplay = false) {
+    if (!albumId) return null;
+    try {
+      const [ar, tr] = await Promise.all([
+        fetch(`${API}/api/albums/${encodeURIComponent(albumId)}`),
+        fetch(`${API}/api/albums/${encodeURIComponent(albumId)}/tracks`),
+      ]);
+      if (!ar.ok) return null;
+      const album = await ar.json();
+      const tracks = tr.ok ? await tr.json() : [];
+      state.album = album;
+      state.albumId = album.id;
+      state.tracks = Array.isArray(tracks) ? tracks : [];
+      state.currentIdx = -1;
+      state.currentTime = 0;
+      _lastLyricsTrackId = null;
+      paint();
+      saveLS();
+      emitState();
+      if (trackIdx >= 0 && trackIdx < state.tracks.length) {
+        loadTrack(trackIdx, autoplay);
+      }
+      return getPublicState();
+    } catch (e) {
+      console.warn('[header-player] loadAlbum failed:', e);
+      return null;
+    }
+  }
+
+  function playTrackById(trackId, autoplay = true) {
+    const idx = state.tracks.findIndex((t) => t.id === trackId);
+    if (idx >= 0) {
+      loadTrack(idx, autoplay);
+      return true;
+    }
+    return false;
   }
 
   function jumpToTrack(idx) {
@@ -750,10 +831,12 @@
       state.albumId = state.album ? state.album.id : null;
 
       paint();
+      emitState();
 
       // Restore previous track + position if same album
       if (state.album && state.albumId === state.album.id && state.currentIdx >= 0 && state.currentIdx < state.tracks.length) {
         const t = state.tracks[state.currentIdx];
+        refreshLyricsForTrack(t);
         state.audio.src = `/api/audio/${encodeURIComponent(t.id)}`;
         state.audio.volume = state.volume;
         state.audio.addEventListener('loadedmetadata', () => {
@@ -803,6 +886,23 @@
       if (!isNaN(idx)) jumpToTrack(idx);
     });
   }
+
+  window.HeaderPlayer = {
+    loadAlbum,
+    playTrack: (idx, autoplay = true) => loadTrack(idx, autoplay),
+    playTrackById,
+    togglePlay,
+    skip,
+    skipSec,
+    getState: getPublicState,
+    refreshLyrics: () => {
+      _lastLyricsTrackId = null;
+      if (state.currentIdx >= 0 && state.tracks[state.currentIdx]) {
+        return refreshLyricsForTrack(state.tracks[state.currentIdx]);
+      }
+      return Promise.resolve();
+    },
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

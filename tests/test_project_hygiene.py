@@ -41,10 +41,10 @@ class TestProjectHygiene(unittest.TestCase):
 
     def test_qa_screenshots_present(self):
         expected = [
-            "01_studio_mixtape85.png",
-            "02_library_wall.png",
-            "03_albums_dashboard.png",
-            "04_intake_form.png",
+            "01_workspace_studio.png",
+            "02_workspace_create.png",
+            "03_workspace_vault.png",
+            "04_library_wall.png",
             "05_theme_tokyo_night.png",
             "06_theme_catppuccin_latte.png",
         ]
@@ -72,7 +72,7 @@ class TestProjectHygiene(unittest.TestCase):
     def test_pyproject_and_pipeline_deps_valid(self):
         pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(pyproject["project"]["name"], "sonic-sounds")
-        self.assertEqual(pyproject["project"]["version"], "0.3.0")
+        self.assertEqual(pyproject["project"]["version"], "0.4.0")
 
         deps = json.loads((ROOT / "pipeline-deps.json").read_text(encoding="utf-8"))
         self.assertEqual(len(deps["days"]), 12)

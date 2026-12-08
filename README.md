@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/release-v0.3.0-f0c53c?style=for-the-badge" alt="Release v0.3.0"></a>
+  <a href="https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/release-v0.4.0-f0c53c?style=for-the-badge" alt="Release v0.4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2dd8f0?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-3776ab?style=for-the-badge" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/MiniMax-mmx%201.0.31-f25cb0?style=for-the-badge" alt="MiniMax mmx 1.0.31">
@@ -29,27 +29,27 @@
 
 ## Studio Elements Map
 
-Everything in the **Studio** workspace at a glance — persistent cassette player, session lifecycle controls, 12-layer build pipeline, cover art, and Range-streamed track list:
+Everything in the **v0.4.0 3-Pane Unified Workspace** at a glance — persistent cassette player, left navigation & album switcher rail, 12-layer pipeline + tracklist, and Track & Suno Lyrics inspector:
 
 <p align="center">
-  <img src="docs/studio-elements-map.png" alt="Annotated Studio Elements Map" width="100%">
+  <img src="docs/studio-elements-map.png" alt="Annotated 3-Pane Workspace Elements Map" width="100%">
 </p>
 
 ---
 
 ## Views & Themes at a Glance
 
-Zero-build plain HTML/CSS/JS pages in [`site/`](site) with instant switching across **6 curated themes** (`Mixtape '85`, `Tokyo Night`, `Catppuccin Latte`, `Gruvbox Dark`, `Everforest`, `Kanagawa`):
+Zero-build plain HTML/CSS/JS workspace & classic views in [`site/`](site) with instant switching across **6 curated themes** (`Mixtape '85`, `Tokyo Night`, `Catppuccin Latte`, `Gruvbox Dark`, `Everforest`, `Kanagawa`):
 
-| Studio (Mixtape '85) | Library Cassette Wall | Albums & Active Sessions |
+| 3-Pane Workspace · Studio | Suno-Inspired Create Deck | Maren Sol Vault (12 Folders) |
 | :---: | :---: | :---: |
-| <img src="qa_screenshots/01_studio_mixtape85.png" width="260" alt="Studio Mixtape 85"> | <img src="qa_screenshots/02_library_wall.png" width="260" alt="Library Cassette Wall"> | <img src="qa_screenshots/03_albums_dashboard.png" width="260" alt="Albums Dashboard"> |
-| **STUDIO**: 12-layer build grid, live events, locked M01–M09 decisions, session pause/resume/complete. | **LIBRARY**: Cassette wall & album player streaming MP3s via HTTP `206` byte-range requests. | **ALBUMS**: Max-3 active session guard, 12h idle auto-pause, album drawer & quick navigation. |
+| <img src="qa_screenshots/01_workspace_studio.png" width="260" alt="Workspace Studio"> | <img src="qa_screenshots/02_workspace_create.png" width="260" alt="Workspace Create Deck"> | <img src="qa_screenshots/03_workspace_vault.png" width="260" alt="Maren Sol 12-Folder Vault"> |
+| **STUDIO**: 1-click album switch, 12-layer pipeline stepper, tracklist, and right-hand MD/LRC inspector. | **CREATE DECK**: 2-click Quick Create (`POST /api/albums/quick-create`), clickable Style Chips, and `mmx` cards. | **MAREN SOL VAULT**: Canonical 12-folder browser (`cover-art/`, `lyrics/`, `music/`, `videos/`, ...) with inline previews. |
 
-| 26-Question Intake Form | Tokyo Night Theme | Catppuccin Latte (Light) |
+| Cassette Wall Library | Tokyo Night Theme | Catppuccin Latte (Light) |
 | :---: | :---: | :---: |
-| <img src="qa_screenshots/04_intake_form.png" width="260" alt="Intake Form"> | <img src="qa_screenshots/05_theme_tokyo_night.png" width="260" alt="Tokyo Night Theme"> | <img src="qa_screenshots/06_theme_catppuccin_latte.png" width="260" alt="Catppuccin Latte Theme"> |
-| **INTAKE**: M01–M09 mandatory, R09–R14 recommended, E15–E21 optional — auto-creates album & session. | **TOKYO NIGHT**: Nocturnal deep-blue palette persisted in `localStorage` with zero-FOUC transitions. | **CATPPUCCIN LATTE**: Daytime light palette with matching browser `color-scheme` support. |
+| <img src="qa_screenshots/04_library_wall.png" width="260" alt="Library Cassette Wall"> | <img src="qa_screenshots/05_theme_tokyo_night.png" width="260" alt="Tokyo Night Theme"> | <img src="qa_screenshots/06_theme_catppuccin_latte.png" width="260" alt="Catppuccin Latte Theme"> |
+| **LIBRARY**: Cassette wall & album player streaming MP3s via HTTP `206` byte-range requests. | **TOKYO NIGHT**: Nocturnal deep-blue palette persisted in `localStorage` with zero-FOUC transitions. | **CATPPUCCIN LATTE**: Daytime light palette with matching browser `color-scheme` support. |
 
 ---
 
@@ -99,7 +99,7 @@ python -m cli doctor
 python -m build.serve --port 8765
 ```
 
-Open **`http://127.0.0.1:8765/site/studio.html`** (or `albums.html`, `library.html`, `intake.html`, `dashboard.html`).
+Open **`http://127.0.0.1:8765/`** (auto-redirects to the 3-pane [`workspace.html`](site/workspace.html); classic views `studio.html`, `albums.html`, `library.html`, `intake.html` remain available).
 
 ---
 
@@ -116,12 +116,12 @@ sonic-sounds/
 ├── pyproject.toml                # Package config (src/ layout, console script, pytest)
 ├── pipeline-deps.json            # 12-layer build DAG specification
 ├── src/
-│   ├── sonic_sounds/             # __init__.py, portable paths.py, unified mmx.py (1.0.31+)
+│   ├── sonic_sounds/             # __init__.py, paths.py, storage.py (12-folder vault), mmx.py
 │   ├── build/                    # Quart ASGI daemon, 6 blueprints, runner, lock, Windows singleton
 │   ├── db/                       # SQLite WAL pool, schema.sql, tracked migrations/, seed.py
 │   ├── sweepers/                 # 5 health threads (idle_pause, wal, quota, mirror, log_rotate)
 │   └── cli.py                    # CLI surface (serve, status, list, chat, invoke, finalize, doctor)
-├── site/                         # Zero-build HTML/CSS/JS UI + 6 themes + header-player
+├── site/                         # Zero-build workspace & classic UI + 6 themes + header-player
 ├── scripts/                      # Two-pass ffmpeg mastering, ID3v2.4 tagging, drift guard, CSS audit
 ├── tests/                        # Unit + Quart HTTP integration + mmx + hygiene tests
 ├── e2e/                          # 5-suite E2E orchestrator (API, surfaces, Playwright, lint, advanced)
@@ -149,6 +149,7 @@ sonic-sounds/
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
 | `SONIC_SOUNDS_DB_PATH` | `.meta/sonic-sounds.db` | SQLite database file |
+| `SONIC_SOUNDS_ALBUMS_ROOT` | `albums/` | Local root for 12-folder Maren Sol album vaults |
 | `SONIC_SOUNDS_LOCK_PATH` | `.meta/daemon.lock` | Singleton daemon PID lock |
 | `SONIC_SOUNDS_LOG_PATH` | `.meta/daemon.log` | Rotating daemon log |
 | `SONIC_SOUNDS_MMX_CMD` | auto-resolved (`mmx`) | Override `mmx` CLI path |
@@ -161,6 +162,7 @@ sonic-sounds/
 <summary><strong>3. Documentation Map</strong></summary>
 
 - **[`AGENTS.md`](AGENTS.md)** — Non-negotiable invariants & quick command reference
+- **[`docs/UX-ARCHITECTURE.md`](docs/UX-ARCHITECTURE.md)** — Suno-inspired 3-pane workspace & Maren Sol 12-folder vault standard
 - **[`docs/USER_MANUAL.md`](docs/USER_MANUAL.md)** — Walkthrough of Intake → Studio → Finalize → Reopen
 - **[`docs/TECHNICAL.md`](docs/TECHNICAL.md)** — SQLite schema, Quart blueprints, sweepers, and build runner internals
 - **[`docs/DESIGN.md`](docs/DESIGN.md)** — Mixtape '85 palette, typography, motion, and component system
@@ -176,10 +178,11 @@ sonic-sounds/
 Every release is verified across the full local test pyramid:
 
 ```powershell
-python -m pytest tests/ -q        # 669 passed (20 skipped unbuilt/visible-CDP guards)
+python -m pytest tests/ -q        # 676 passed (20 skipped unbuilt/visible-CDP guards)
 python e2e/run_all.py             # 5-suite E2E PASS: 122 UX + 55 surface + 16 Playwright + JS lint + 492 advanced
+python tools/qa_capture.py        # 6 Chromium QA captures + elements map (0 console errors)
 python tools/security_audit.py    # 0 secrets across tracked files
-python scripts/css_audit.py       # Theme token compliance audit
+python scripts/css_audit.py       # Theme token compliance audit (0 hardcoded colors in workspace.css)
 python -m cli doctor              # Python 3.14, SQLite WAL, ffmpeg/ffprobe, mmx 1.0.31
 ```
 
@@ -189,7 +192,7 @@ python -m cli doctor              # Python 3.14, SQLite WAL, ffmpeg/ffprobe, mmx
 
 Sonic Sounds follows [Semantic Versioning](https://semver.org/) using Git tags and [GitHub Releases](https://github.com/LegendaryLionMan/sonic-sounds/releases).
 
-- Current release: **[`v0.3.0`](https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.3.0)** — see [`CHANGELOG.md`](CHANGELOG.md) for complete release notes.
+- Current release: **[`v0.4.0`](https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.4.0)** — see [`CHANGELOG.md`](CHANGELOG.md) for complete release notes.
 
 ## License
 

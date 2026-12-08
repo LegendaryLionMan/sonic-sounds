@@ -5,8 +5,9 @@ description: Invoke MiniMax mmx 1.0.31+ across text, image, video, speech, ASR, 
 
 # MiniMax `mmx` Integration Guide (`1.0.31+`)
 
-1. **Always go through `src/sonic_sounds/mmx.py` (or `src/build/invoke.py`)**:
+1. **Always go through `src/sonic_sounds/mmx.py` (or `src/build/invoke.py`) and surface in `site/workspace.html` Create Deck**:
    - `LATEST_MODELS` pins `MiniMax-M3.1-Flash` / `MiniMax-M4` (text), `MiniMax-H3-Image` (image), `MiniMax-H3` (video), `speech-2.8-hd` (TTS), `asr-1.0` (ASR), and `music-3.0` (music).
+   - In the Create Deck (`site/workspace.html`), quick-invoke cards map each modality cleanly to its layer (`02_lyrics`, `05_lrc`, `06_cover_art`, `10_spotify`, `11_press`) and save artifacts into the Maren Sol 12-folder vault.
 2. **CLI Flag Rules**:
    - `mmx text chat`: NEVER pass `--quiet` together with `--output json` (thinking-only responses print empty stdout when combined).
    - `mmx image generate`: Use `--out-dir <dir>` (or `--out <file>`) and `--aspect-ratio` / `--size <WxH>`; `--image` accepts 1–16 reference images on `MiniMax-H3-Image`.

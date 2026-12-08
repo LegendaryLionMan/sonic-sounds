@@ -298,14 +298,14 @@ def _build_html() -> str:
       <div class="title"><span class="sonic">SONIC</span><span class="sounds">SOUNDS</span></div>
       <div class="subtitle">Music-Album Design &amp; Production Studio</div>
       <div class="desc">
-        Turn a 26-question concept brief into a mastered album package with a 12-layer SQLite pipeline,
+        3-Pane Unified Workspace with Suno-inspired Create Deck, 12-folder Maren Sol Vault,
         persistent cassette player, 6 curated themes, and MiniMax <code>mmx</code> multimodality.
       </div>
       <div class="pills">
-        <span class="pill cyan">12-Layer Pipeline</span>
+        <span class="pill cyan">3-Pane Workspace · 12-Folder Vault</span>
         <span class="pill pink">MiniMax mmx 1.0.31</span>
         <span class="pill">6 Themes · 15 Keys</span>
-        <span class="pill gold">v0.3.0 · MIT</span>
+        <span class="pill gold">v0.4.0 · MIT</span>
       </div>
     </div>
     <div class="right">

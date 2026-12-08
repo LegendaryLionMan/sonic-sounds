@@ -77,6 +77,7 @@ class TestNoDollarForEachBug(unittest.TestCase):
     """
 
     SITE_JS_FILES = [
+        "site/workspace.js",
         "site/studio.js",
         "site/studio.guide.js",
         "site/albums.js",

@@ -229,9 +229,9 @@ def register_routes(app: Quart) -> None:
 
     @app.route("/", methods=["GET"])
     async def index():
-        """Root URL redirects to the studio — bare `localhost:8765/` always works."""
+        """Root URL redirects to the unified 3-pane workspace."""
         from quart import redirect
-        return redirect("/site/studio.html", code=302)
+        return redirect("/site/workspace.html", code=302)
 
     # === Default state.json placeholder =====================================
     # Per the 2026-09-06 advanced E2E audit (Suite 8): dashboard.html
@@ -359,14 +359,18 @@ def register_routes(app: Quart) -> None:
             from quart import Response as _Resp
             return _Resp(TRANSPARENT_PNG, mimetype="image/png",
                          headers={"Cache-Control": "public, max-age=3600"})
+        from sonic_sounds.storage import AlbumWorkspace
+
         cover_rel = album["cover_path"]
-        canonical = Path.home() / "OneDrive" / "Hermes" / "albums" / album_id
-        candidates = [
+        ws = AlbumWorkspace(album_id)
+        target = None
+        try:
+            target = ws.resolve_file(cover_rel, preferred_folders=("cover-art", "merch"))
+        except ValueError:
+            target = None
+        candidates = ([target] if target else []) + [
             PROJ_ROOT / cover_rel,
             PROJ_ROOT / "cover-art" / Path(cover_rel).name,
-            PROJ_ROOT / "albums" / album_id / cover_rel,
-            canonical / cover_rel,
-            canonical / "cover-art" / Path(cover_rel).name,
         ]
         import mimetypes as _m
         for c in candidates:
@@ -418,14 +422,16 @@ def register_routes(app: Quart) -> None:
         rel = await _run_in_thread(_lookup)
         if not rel:
             abort(404, description=f"asset not found: {asset_id!r}")
-        canonical = Path.home() / "OneDrive" / "Hermes" / "albums" / album_id
-        candidates = [
+        from sonic_sounds.storage import AlbumWorkspace
+
+        ws = AlbumWorkspace(album_id)
+        try:
+            resolved = ws.resolve_file(rel, preferred_folders=(kind,)) if kind else ws.resolve_file(rel)
+        except ValueError:
+            resolved = None
+        candidates = ([resolved] if resolved else []) + [
             PROJ_ROOT / rel,
             PROJ_ROOT / kind / Path(rel).name,
-            PROJ_ROOT / "albums" / album_id / rel,
-            PROJ_ROOT / "albums" / album_id / kind / Path(rel).name,
-            canonical / rel,
-            canonical / kind / Path(rel).name,
         ]
         import mimetypes as _m
         for c in candidates:
@@ -477,13 +483,18 @@ def register_routes(app: Quart) -> None:
         # location (R10). All candidates are resolved as absolute
         # paths so the conditional=True send_file can do byte-range
         # requests on the actual file.
+        from sonic_sounds.storage import AlbumWorkspace
+
         album_id = track.get("album_id") or ""
-        canonical = Path.home() / "OneDrive" / "Hermes" / "albums" / album_id
-        candidates = [
+        target = None
+        if album_id:
+            try:
+                target = AlbumWorkspace(album_id).resolve_file(mp3_rel, preferred_folders=("music",))
+            except ValueError:
+                target = None
+        candidates = ([target] if target else []) + [
             PROJ_ROOT / mp3_rel,
             PROJ_ROOT / "music" / Path(mp3_rel).name,
-            canonical / mp3_rel,
-            canonical / "music" / Path(mp3_rel).name,
         ]
         target = None
         for c in candidates:
