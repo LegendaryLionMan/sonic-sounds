@@ -7,6 +7,7 @@ which can drive the actual studio page.
 """
 import os
 import re
+import shutil
 import subprocess
 import sys
 import unittest
@@ -108,11 +109,11 @@ class TestGuideRuntime(unittest.TestCase):
     """Verify the guide script doesn't have JS syntax errors via node --check."""
 
     def test_no_syntax_errors(self):
-        node = subprocess.run(["where", "node"], capture_output=True, text=True)
-        if node.returncode != 0:
+        node = shutil.which("node")
+        if not node:
             self.skipTest("node not installed; skipping runtime check")
         r = subprocess.run(
-            ["node", "--check", str(GUIDE_PATH)],
+            [node, "--check", str(GUIDE_PATH)],
             capture_output=True, text=True,
         )
         self.assertEqual(r.returncode, 0, "node --check failed: " + r.stderr)

@@ -42,6 +42,7 @@ class TestPidAlive(unittest.TestCase):
             self.assertFalse(result)
 
 
+@unittest.skipUnless(sys.platform == "win32", "ctypes/OpenProcess path and CREATE_NO_WINDOW are Windows-only")
 class TestPidAliveCtypesFallback(unittest.TestCase):
     """Verify the ctypes path on Windows actually queries the kernel correctly."""
 
