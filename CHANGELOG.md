@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Release on merge**: every pull request merged into `master` publishes a release (1–4 pull requests → patch, 5 or more → minor, major only with the owner's approval) through `.github/workflows/auto-release.yml`. Release pull requests are opened with the repository secret `RELEASE_TOKEN` (the owner's fine-grained token), so their checks run without a manual approval; the CI version check lets through only the release workflow's own pull request (`release/vX.Y.Z`, titled `release: vX.Y.Z`, with a higher version).
+
 ### Fixed
 - **Linux CI**: `tests/test_singleton.py::TestPidAliveCtypesFallback` is now skipped on non-Windows platforms, since it passes the Windows-only `creationflags` to `subprocess.Popen` and exercises the Windows `OpenProcess` path. Windows behavior is unchanged.
 - **Linux CI**: `tests/test_studio_guide.py` now locates `node` with `shutil.which` instead of the Windows-only `where` command, so it runs (or skips cleanly) on Linux/macOS.

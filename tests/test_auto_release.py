@@ -110,10 +110,42 @@ def test_this_repository_workflows_support_the_release():
     cfg = ar.load_config(REPO_ROOT)
     workflows = REPO_ROOT / ".github" / "workflows"
     assert (workflows / "auto-release.yml").is_file()
-    names = [*cfg["check_workflows"], *(p["workflow"] for p in cfg["publish"])]
+    names = [p["workflow"] for p in cfg["publish"]]
     assert cfg["check_workflows"], "check_workflows must list the workflows that report the required checks"
     for name in names:
         assert "workflow_dispatch:" in (workflows / name).read_text(encoding="utf-8"), f"{name} needs workflow_dispatch"
     guarded = [p.name for p in workflows.glob("*.yml") if "auto_release.py guard" in p.read_text(encoding="utf-8")]
     assert guarded, "a required CI job must run `python tools/auto_release.py guard`"
     assert set(guarded) <= set(cfg["check_workflows"]), "the guard must run in a required check workflow"
+
+
+def test_release_workflow_opens_with_release_token_and_merges_with_github_token():
+    text = (REPO_ROOT / ".github" / "workflows" / "auto-release.yml").read_text(encoding="utf-8")
+    # Opened with the owner's token so GitHub runs the release pull request's checks.
+    assert text.count("GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}") == 2
+    # Merged with GITHUB_TOKEN so the merge starts no second release run; Publish starts the rest.
+    assert 'GH_TOKEN="$MERGE_TOKEN" gh pr merge' in text and "MERGE_TOKEN: ${{ github.token }}" in text
+    assert "gh workflow run \"$wf\" --ref \"$TAG\"" in text
+
+
+def _event(ref="release/v1.2.4", title="release: v1.2.4", fork=False):
+    repo = {"full_name": "owner/repo"}
+    head_repo = {"full_name": "someone/repo"} if fork else repo
+    return {"pull_request": {"title": title, "head": {"ref": ref, "repo": head_repo}, "base": {"repo": repo}}}
+
+
+@pytest.mark.parametrize(
+    ("event", "base", "head", "allowed"),
+    [
+        (_event(), "1.2.3", "1.2.4", True),
+        (_event(ref="release/v1.3.0", title="release: v1.3.0"), "1.2.9", "1.3.0", True),
+        (_event(ref="feature/x"), "1.2.3", "1.2.4", False),
+        (_event(title="feat: bump"), "1.2.3", "1.2.4", False),
+        (_event(ref="release/v1.2.5", title="release: v1.2.5"), "1.2.3", "1.2.4", False),
+        (_event(ref="release/v1.2.2", title="release: v1.2.2"), "1.2.3", "1.2.2", False),
+        (_event(fork=True), "1.2.3", "1.2.4", False),
+        ({}, "1.2.3", "1.2.4", False),
+    ],
+)
+def test_guard_lets_only_the_release_pull_request_through(event, base, head, allowed):
+    assert ar.release_pr_of(event, {"tag_prefix": "v"}, base, head) is allowed
