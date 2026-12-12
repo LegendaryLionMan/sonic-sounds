@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-12
+
 ### Fixed
 - `tests/test_project_hygiene.py` pinned the version to `0.4.0`, so the first automatic release failed its checks; it now checks that `pyproject.toml`, `__version__` and the workspace badge agree. `tools/qa_capture.py` reads the version for the elements-map title instead of hardcoding it.
 
@@ -20,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Linux CI**: `tests/test_singleton.py::TestPidAliveCtypesFallback` is now skipped on non-Windows platforms, since it passes the Windows-only `creationflags` to `subprocess.Popen` and exercises the Windows `OpenProcess` path. Windows behavior is unchanged.
 - **Linux CI**: `tests/test_studio_guide.py` now locates `node` with `shutil.which` instead of the Windows-only `where` command, so it runs (or skips cleanly) on Linux/macOS.
 - **Linux CI**: `tests/test_sweepers.py::TestLogRotateSweeper::test_no_rotation_when_under_threshold` writes its fixture as bytes, so the expected size no longer depends on Windows `\r\n` newline translation.
+
+### Pull requests
+- fix(ci): skip Windows-only ctypes PID test on non-Windows (#1)
+- docs: Related repos section linking the WebApp Boilerplate (#2)
+- Release on every merged PR (1–4 PRs patch, 5+ minor) (#3)
+- fix(release): open release PRs with RELEASE_TOKEN so their checks run (#5)
+- fix(tests): stop pinning the version so release PRs pass (#7)
 
 ## [0.4.0] — 2026-12-08
 
