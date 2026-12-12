@@ -305,7 +305,7 @@ def _build_html() -> str:
         <span class="pill cyan">3-Pane Workspace · 12-Folder Vault</span>
         <span class="pill pink">MiniMax mmx 1.0.31</span>
         <span class="pill">6 Themes · 15 Keys</span>
-        <span class="pill gold">v0.4.0 · MIT</span>
+        <span class="pill gold">MIT · Local-First</span>
       </div>
     </div>
     <div class="right">

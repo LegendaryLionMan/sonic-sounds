@@ -1,0 +1,47 @@
+{
+  "branch": "master",
+  "tag_prefix": "v",
+  "version_file": {
+    "path": "src/sonic_sounds/__init__.py",
+    "pattern": "__version__ = \"{version}\""
+  },
+  "files": [
+    {
+      "path": "pyproject.toml",
+      "pattern": "version = \"{version}\""
+    },
+    {
+      "path": "site/workspace.html",
+      "pattern": "<span class=\"ws-badge\">v{version}</span>"
+    },
+    {
+      "path": "README.md",
+      "pattern": "releases/tag/v{version}\""
+    },
+    {
+      "path": "README.md",
+      "pattern": "badge/release-v{version}-"
+    },
+    {
+      "path": "README.md",
+      "pattern": "alt=\"Release v{version}\""
+    },
+    {
+      "path": "README.md",
+      "pattern": "**[`v{version}`]"
+    },
+    {
+      "path": "README.md",
+      "pattern": "releases/tag/v{version})"
+    }
+  ],
+  "changelog": {
+    "path": "CHANGELOG.md",
+    "unreleased": "",
+    "heading": "## [{version}] — {date}"
+  },
+  "check_workflows": [
+    "tests.yml"
+  ],
+  "publish": []
+}
