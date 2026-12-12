@@ -19,6 +19,15 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
+
+def _version() -> str:
+    """Current version from src/sonic_sounds/__init__.py (bumped by the release workflow)."""
+    init = (Path(__file__).resolve().parent.parent / "src" / "sonic_sounds" / "__init__.py").read_text(encoding="utf-8")
+    for line in init.splitlines():
+        if line.startswith("__version__"):
+            return line.split('"')[1]
+    return "0.0.0"
+
 ROOT = Path(__file__).resolve().parent.parent
 QA_DIR = ROOT / "qa_screenshots"
 MAP_PATH = ROOT / "docs" / "studio-elements-map.png"
@@ -83,7 +92,7 @@ def _generate_elements_map(studio_png: Path, out_path: Path) -> None:
         font_tag = font_title
 
     # Title strip
-    draw.text((28, 18), "SONIC SOUNDS v0.4.0 · 3-PANE WORKSPACE ELEMENTS MAP", fill=(240, 197, 60, 255), font=font_title)
+    draw.text((28, 18), f"SONIC SOUNDS v{_version()} · 3-PANE WORKSPACE ELEMENTS MAP", fill=(240, 197, 60, 255), font=font_title)
     draw.text(
         (28, 48),
         "Header Cassette Deck · Left Album & View Rail · Center Studio/Create/Vault Stage · Right Track & Suno Lyrics Inspector",

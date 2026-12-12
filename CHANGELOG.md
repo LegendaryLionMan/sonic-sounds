@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `tests/test_project_hygiene.py` pinned the version to `0.4.0`, so the first automatic release failed its checks; it now checks that `pyproject.toml`, `__version__` and the workspace badge agree. `tools/qa_capture.py` reads the version for the elements-map title instead of hardcoding it.
+
 ### Added
 - **Release on merge**: every pull request merged into `master` publishes a release (1–4 pull requests → patch, 5 or more → minor, major only with the owner's approval) through `.github/workflows/auto-release.yml`. Release pull requests are opened with the repository secret `RELEASE_TOKEN` (the owner's fine-grained token), so their checks run without a manual approval; the CI version check lets through only the release workflow's own pull request (`release/vX.Y.Z`, titled `release: vX.Y.Z`, with a higher version).
 
