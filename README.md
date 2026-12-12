@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/release-v0.4.0-f0c53c?style=for-the-badge" alt="Release v0.4.0"></a>
+  <a href="https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.4.1"><img src="https://img.shields.io/badge/release-v0.4.1-f0c53c?style=for-the-badge" alt="Release v0.4.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2dd8f0?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/python-3.11%2B-3776ab?style=for-the-badge" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/MiniMax-mmx%201.0.31-f25cb0?style=for-the-badge" alt="MiniMax mmx 1.0.31">
@@ -192,7 +192,7 @@ python -m cli doctor              # Python 3.14, SQLite WAL, ffmpeg/ffprobe, mmx
 
 Sonic Sounds follows [Semantic Versioning](https://semver.org/) using Git tags and [GitHub Releases](https://github.com/LegendaryLionMan/sonic-sounds/releases).
 
-- Current release: **[`v0.4.0`](https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.4.0)** — see [`CHANGELOG.md`](CHANGELOG.md) for complete release notes.
+- Current release: **[`v0.4.1`](https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.4.1)** — see [`CHANGELOG.md`](CHANGELOG.md) for complete release notes.
 
 ## License
 
