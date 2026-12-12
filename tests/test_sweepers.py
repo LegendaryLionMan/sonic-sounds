@@ -208,14 +208,14 @@ class TestLogRotateSweeper(unittest.IsolatedAsyncioTestCase):
 
     async def test_no_rotation_when_under_threshold(self):
         from sweepers import log_rotate
-        with tempfile.NamedTemporaryFile(suffix=".log", delete=False, mode="w") as f:
-            f.write("small content\n")
+        with tempfile.NamedTemporaryFile(suffix=".log", delete=False, mode="wb") as f:
+            f.write(b"small content\n")  # bytes: no platform newline translation
             log_path = Path(f.name)
         try:
             result = log_rotate.run_sweep(log_path=log_path, max_bytes=1024)
             self.assertFalse(result["rotated"])
-            # "small content\n" = 14 chars + 1 newline = 15 bytes
-            self.assertEqual(result["size_before"], 15)
+            # b"small content\n" = 14 bytes on every platform
+            self.assertEqual(result["size_before"], 14)
             self.assertTrue(log_path.exists())
         finally:
             log_path.unlink()
