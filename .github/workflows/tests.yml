@@ -5,6 +5,9 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  # Started by auto-release.yml on release/vX.Y.Z (pull requests opened with GITHUB_TOKEN
+  # start no workflows, but the required checks still have to pass).
+  workflow_dispatch:
 
 jobs:
   unit:
@@ -87,6 +90,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Versions are bumped only by the release workflow
+        # Any harness, LLM or person: describe changes in the pull request; the version is
+        # bumped by .github/workflows/auto-release.yml after the merge. Only the workflow's
+        # own release/vX.Y.Z pull requests (github-actions[bot]) skip this.
+        if: >-
+          github.event_name == 'pull_request' &&
+          !(github.event.pull_request.user.login == 'github-actions[bot]' &&
+            startsWith(github.head_ref, 'release/v'))
+        run: |
+          git fetch -q --depth=1 origin "$GITHUB_BASE_REF"
+          python tools/auto_release.py guard --base FETCH_HEAD
       - name: Security secret scan
         run: |
           python tools/security_audit.py

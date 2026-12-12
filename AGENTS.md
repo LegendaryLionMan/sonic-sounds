@@ -87,3 +87,12 @@ python e2e/run_all.py                 # Full 5-suite E2E + Playwright verificati
 python tools/security_audit.py        # Secret & credential scan
 python scripts/css_audit.py           # Theme token audit
 ```
+
+## Versioning and releases (any harness)
+
+Every pull request merged into `master` publishes a release: fewer than 5 pull requests in the release → patch (`v0.4.0` → `v0.4.1`), 5 or more → minor (`v0.4.4` → `v0.5.0`); the major number changes only with the owner's approval (Actions → *Release on merge* → Run workflow → `bump: major`).
+
+`.github/workflows/auto-release.yml` and `tools/auto_release.py` (from the WebApp Boilerplate), configured by `tools/release.json`, bump `pyproject.toml`, `src/sonic_sounds/__init__.py`, the workspace badge in `site/workspace.html` and the README badge and links, move `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] — date` with the list of pull requests, open and merge the pull request `release: vX.Y.Z` once the required checks pass, tag it and publish the GitHub Release with that CHANGELOG section as notes.
+
+The rule holds for every harness and LLM because GitHub enforces it: `master` is protected (pull request + required checks), and the CI step *Versions are bumped only by the release workflow* fails any pull request that changes the version. In a pull request never edit the version, push tags or run `gh release create`; describe the change under `## [Unreleased]` in `CHANGELOG.md` (the release moves it into the new version section; the pull request titles are listed there too). On the very first automatic release GitHub holds the Actions bot's pull-request runs until the owner approves them once.
+
