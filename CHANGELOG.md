@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Linux CI**: `tests/test_singleton.py::TestPidAliveCtypesFallback` is now skipped on non-Windows platforms, since it passes the Windows-only `creationflags` to `subprocess.Popen` and exercises the Windows `OpenProcess` path. Windows behavior is unchanged.
+- **Linux CI**: `tests/test_studio_guide.py` now locates `node` with `shutil.which` instead of the Windows-only `where` command, so it runs (or skips cleanly) on Linux/macOS.
 
 ## [0.4.0] — 2026-12-08
 
