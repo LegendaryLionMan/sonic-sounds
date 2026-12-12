@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tomllib
 import unittest
@@ -72,7 +73,11 @@ class TestProjectHygiene(unittest.TestCase):
     def test_pyproject_and_pipeline_deps_valid(self):
         pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         self.assertEqual(pyproject["project"]["name"], "sonic-sounds")
-        self.assertEqual(pyproject["project"]["version"], "0.4.0")
+        # The release workflow bumps the version on every merge: compare the fields, never a fixed number.
+        init = (ROOT / "src" / "sonic_sounds" / "__init__.py").read_text(encoding="utf-8")
+        version = re.search(r'__version__ = "([0-9]+\.[0-9]+\.[0-9]+)"', init).group(1)
+        self.assertEqual(pyproject["project"]["version"], version)
+        self.assertIn(f'<span class="ws-badge">v{version}</span>', (ROOT / "site" / "workspace.html").read_text(encoding="utf-8"))
 
         deps = json.loads((ROOT / "pipeline-deps.json").read_text(encoding="utf-8"))
         self.assertEqual(len(deps["days"]), 12)
