@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Linux CI**: `tests/test_singleton.py::TestPidAliveCtypesFallback` is now skipped on non-Windows platforms, since it passes the Windows-only `creationflags` to `subprocess.Popen` and exercises the Windows `OpenProcess` path. Windows behavior is unchanged.
+
 ## [0.4.0] — 2026-12-08
 
 ### Added
