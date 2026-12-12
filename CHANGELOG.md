@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Linux CI**: `tests/test_singleton.py::TestPidAliveCtypesFallback` is now skipped on non-Windows platforms, since it passes the Windows-only `creationflags` to `subprocess.Popen` and exercises the Windows `OpenProcess` path. Windows behavior is unchanged.
+- **Linux CI**: `tests/test_studio_guide.py` now locates `node` with `shutil.which` instead of the Windows-only `where` command, so it runs (or skips cleanly) on Linux/macOS.
+- **Linux CI**: `tests/test_sweepers.py::TestLogRotateSweeper::test_no_rotation_when_under_threshold` writes its fixture as bytes, so the expected size no longer depends on Windows `\r\n` newline translation.
+
 ## [0.4.0] — 2026-12-08
 
 ### Added
