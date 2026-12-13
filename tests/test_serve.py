@@ -129,6 +129,12 @@ class TestServe(unittest.IsolatedAsyncioTestCase):
         resp = await self.client.get("/site/../db/schema.sql")
         self.assertIn(resp.status_code, (403, 404))
 
+    async def test_static_embedded_nul_is_4xx_not_500(self):
+        """An encoded NUL used to make Path.resolve() raise ValueError -> HTTP 500."""
+        for path in ("/site/build%00.html", "/assets/x%00.png"):
+            resp = await self.client.get(path)
+            self.assertIn(resp.status_code, (400, 404), path)
+
     # === List endpoints ===
 
     async def test_list_albums(self):
