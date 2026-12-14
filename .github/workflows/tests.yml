@@ -55,12 +55,13 @@ jobs:
       - name: Seed & start daemon
         env:
           SONIC_SOUNDS_DB_PATH: .meta/e2e.db
-          SONIC_SOUNDS_ALBUMS_ROOT: ${{ runner.temp }}/albums
+          SONIC_SOUNDS_ALBUM_CANONICAL: ${{ runner.temp }}/Half-Light-Hours
         run: |
+          # The real album media only exists on the author's machine and the
+          # seed records audio/assets only for files it finds, so build a tiny
+          # fixture album first (used by both the seed and the daemon).
+          python e2e/make_fixture_album.py "$SONIC_SOUNDS_ALBUM_CANONICAL"
           python -m db.seed --db .meta/e2e.db --force
-          # Seeded tracks reference media that only exists on the author's
-          # machine; generate silent MP3 fixtures so the audio suite can run.
-          python e2e/make_fixture_audio.py
           python -m build.serve --host 127.0.0.1 --port 8793 &
           for i in $(seq 1 20); do
             if curl -sf http://127.0.0.1:8793/api/health > /dev/null; then
