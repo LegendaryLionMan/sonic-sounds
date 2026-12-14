@@ -936,7 +936,11 @@ def _chromium_candidates() -> list:
                 system.append(hit)
     for root in pw_roots:
         for pattern in exe_globs:
-            found.extend(_P(h) for h in sorted(glob.glob(str(root / pattern)), reverse=True))
+            found.extend(_P(h) for h in sorted(
+                glob.glob(str(root / pattern)),
+                key=lambda p: [int(n) for n in re.findall(r"\d+", p)],
+                reverse=True,  # newest build first (numeric, so 1000 > 999)
+            ))
     found.extend(_P(c) for c in system)
     return found
 

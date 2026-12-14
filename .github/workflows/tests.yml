@@ -51,6 +51,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[test]"
           python -m playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Seed & start daemon
         env:
           SONIC_SOUNDS_DB_PATH: .meta/e2e.db
