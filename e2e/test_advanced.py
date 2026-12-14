@@ -2715,7 +2715,12 @@ def suite_intake_autosave(base: str, pw_ctx) -> Suite:
                 () => {
                     const keys = Object.keys(localStorage).filter(k => k.startsWith('sonic-sounds.intake.'));
                     if (!keys.length) return null;
-                    const data = JSON.parse(localStorage.getItem(keys[0]));
+                    // Other suites share this browser profile and leave their own
+                    // intake keys behind; localStorage key order is unspecified,
+                    // so read the most recently saved entry (as the page does).
+                    const saved = keys.map(k => JSON.parse(localStorage.getItem(k) || '{}'))
+                        .sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
+                    const data = saved[0];
                     return data.formVersion ? (data.data?.M01_concept ?? null) : null;
                 }
             """)
