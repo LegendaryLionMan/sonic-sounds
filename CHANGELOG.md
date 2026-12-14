@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **CI `e2e advanced`**: the job could never pass on Linux. It looked for Chrome at hardcoded `C:\Users\lion_\...` paths, so every browser suite failed with `ECONNREFUSED` on port 9333. Chromium is now discovered portably (`SONIC_SOUNDS_CHROME`, Playwright cache, system Chrome), launched headless with a temp profile on Linux, and the visible window is unchanged on Windows.
+- **CI `e2e advanced`**: the seed records audio paths and assets only for media it finds on disk, and the real album only exists on the author machine, so CI had no audio (404) and zero assets (empty gallery). `e2e/make_fixture_album.py` now builds a small fixture album with ffmpeg (silent MP3s, images, short videos), the workflow installs ffmpeg and points `SONIC_SOUNDS_ALBUM_CANONICAL` at it for both the seed and the daemon.
+- **CI `e2e advanced`**: the intake autosave check read `Object.keys(localStorage)[0]`, whose order is unspecified, so it could pick an entry left by another suite in the shared browser profile. It now reads the most recently saved intake entry.
+- **Static handlers**: `/site/<path>` and `/assets/<path>` returned HTTP 500 for a path containing an encoded NUL (`%00`); they now return 400.
+
 ## [0.5.0] — 2026-12-12
 
 ### Fixed

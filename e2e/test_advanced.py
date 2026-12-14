@@ -895,16 +895,60 @@ def suite_intake_paths(base: str) -> Suite:
 
 SUITE0_SENTINEL_PAGES = ["albums.html", "intake.html", "album.html"]
 
-# Chromium candidates, in preference order. The first that exists wins.
-_CHROMIUM_CANDIDATES = [
-    r"C:\Users\lion_\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe",
-    r"C:\Users\lion_\AppData\Local\ms-playwright\chromium_headless_shell-1234"
-    r"\chrome-headless-shell-win64\chrome-headless-shell.exe",
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-]
+# Chromium discovery is portable: an explicit SONIC_SOUNDS_CHROME wins,
+# then Playwright's own browser cache, then system Chrome/Chromium.
 _CDP_PORT = 9333
-_CDP_PROFILE = r"C:\Users\lion_\AppData\Local\hermes\profiles\chrome-sonic-sounds"
+
+
+def _chromium_candidates() -> list:
+    """Chromium/Chrome executables to try, in preference order."""
+    import glob
+    import shutil
+    from pathlib import Path as _P
+
+    found: list = []
+    override = os.environ.get("SONIC_SOUNDS_CHROME", "").strip()
+    if override:
+        found.append(_P(override))
+
+    pw_roots = []
+    if os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "").strip():
+        pw_roots.append(_P(os.environ["PLAYWRIGHT_BROWSERS_PATH"]))
+    home = _P.home()
+    if sys.platform == "win32":
+        pw_roots.append(home / "AppData" / "Local" / "ms-playwright")
+        exe_globs = ["chromium-*/chrome-win*/chrome.exe",
+                     "chromium_headless_shell-*/chrome-headless-shell-win*/chrome-headless-shell.exe"]
+        system = [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                  r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"]
+    elif sys.platform == "darwin":
+        pw_roots.append(home / "Library" / "Caches" / "ms-playwright")
+        exe_globs = ["chromium-*/chrome-mac*/Chromium.app/Contents/MacOS/Chromium"]
+        system = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+    else:
+        pw_roots.append(home / ".cache" / "ms-playwright")
+        exe_globs = ["chromium-*/chrome-linux*/chrome",
+                     "chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell"]
+        system = []
+        for name in ("google-chrome", "chromium", "chromium-browser"):
+            hit = shutil.which(name)
+            if hit:
+                system.append(hit)
+    for root in pw_roots:
+        for pattern in exe_globs:
+            found.extend(_P(h) for h in sorted(
+                glob.glob(str(root / pattern)),
+                key=lambda p: [int(n) for n in re.findall(r"\d+", p)],
+                reverse=True,  # newest build first (numeric, so 1000 > 999)
+            ))
+    found.extend(_P(c) for c in system)
+    return found
+
+
+def _cdp_profile_dir() -> str:
+    """Throwaway profile dir for the launched browser (never a personal path)."""
+    import tempfile
+    return str(Path(tempfile.gettempdir()) / "sonic-sounds-e2e-chrome-profile")
 
 
 def _cdp_alive(port: int = _CDP_PORT, timeout: float = 1.5) -> bool:
@@ -932,7 +976,7 @@ def ensure_visible_chrome(port: int = _CDP_PORT, window: bool = True) -> bool:
     if _cdp_alive(port):
         return True
     from pathlib import Path as _P
-    exe = next((p for p in (_P(c) for c in _CHROMIUM_CANDIDATES) if p.exists()), None)
+    exe = next((p for p in _chromium_candidates() if p.exists()), None)
     if exe is None:
         return False
     import subprocess
@@ -941,13 +985,17 @@ def ensure_visible_chrome(port: int = _CDP_PORT, window: bool = True) -> bool:
         str(exe),
         f"--remote-debugging-port={port}",
         "--remote-allow-origins=*",
-        f"--user-data-dir={_CDP_PROFILE}",
+        f"--user-data-dir={_cdp_profile_dir()}",
         "--window-size=1440,900",
         "--no-first-run",
         "--no-default-browser-check",
         "--disable-features=Translate,MediaRouter",
         "about:blank",
     ]
+    if sys.platform.startswith("linux"):
+        # CI runners have no display and run as a sandboxed container user.
+        args[1:1] = ["--headless=new", "--no-sandbox", "--disable-gpu",
+                     "--disable-dev-shm-usage"]
     try:
         subprocess.Popen(
             args,
@@ -2667,7 +2715,12 @@ def suite_intake_autosave(base: str, pw_ctx) -> Suite:
                 () => {
                     const keys = Object.keys(localStorage).filter(k => k.startsWith('sonic-sounds.intake.'));
                     if (!keys.length) return null;
-                    const data = JSON.parse(localStorage.getItem(keys[0]));
+                    // Other suites share this browser profile and leave their own
+                    // intake keys behind; localStorage key order is unspecified,
+                    // so read the most recently saved entry (as the page does).
+                    const saved = keys.map(k => JSON.parse(localStorage.getItem(k) || '{}'))
+                        .sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
+                    const data = saved[0];
                     return data.formVersion ? (data.data?.M01_concept ?? null) : null;
                 }
             """)

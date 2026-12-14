@@ -279,6 +279,8 @@ def register_routes(app: Quart) -> None:
     @app.route("/site/<path:filepath>", methods=["GET"])
     async def site_static(filepath: str):
         """Static file handler for site/ directory."""
+        if "\x00" in filepath:
+            abort(400)  # embedded NUL makes Path.resolve() raise ValueError (500)
         # Serve directory root as studio.html (last-resort fallback)
         if filepath == "" or filepath.endswith("/"):
             target = (SITE_DIR / (filepath + "studio.html")).resolve()
@@ -306,6 +308,8 @@ def register_routes(app: Quart) -> None:
     @app.route("/assets/<path:filepath>", methods=["GET"])
     async def assets_static(filepath: str):
         """Static file handler for assets/ directory."""
+        if "\x00" in filepath:
+            abort(400)
         target = (ASSETS_DIR / filepath).resolve()
         try:
             target.relative_to(ASSETS_DIR.resolve())
