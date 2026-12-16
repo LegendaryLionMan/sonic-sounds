@@ -21,7 +21,7 @@ Sonic Sounds is a **local-first music-album design + production studio** powered
    - **Volume bar**: gradient fill driven by `--vol-pct` CSS custom property; clicking speaker toggles mute while preserving slider position.
 4. **Windows Process & Path Safety**:
    - `src/build/singleton.py:is_pid_alive()` MUST use `ctypes.windll.kernel32.OpenProcess` on Windows — never `os.kill(pid, 0)`.
-   - Never hardcode `C:\Users\lion_\...`; always resolve via `src/sonic_sounds/paths.py` (`PROJ_ROOT`, `Path.home()`, `tempfile.gettempdir()`).
+   - Never hardcode `C:\Users\<user>\...`; always resolve via `src/sonic_sounds/paths.py` (`PROJ_ROOT`, `Path.home()`, `tempfile.gettempdir()`).
    - Per-thread SQLite connections in `src/db/connection.py` must be closed via `close_db()` in handler `finally` blocks; tests isolating `SONIC_SOUNDS_DB_PATH` drop and reload `db.*` / `build.*` modules cleanly.
 
 ---

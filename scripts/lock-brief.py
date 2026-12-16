@@ -273,7 +273,7 @@ def find_intake_path(album_dir: Path) -> Path | None:
     candidates = [
         album_dir / "intake-data" / f"{slug}.json",
         album_dir.parent / "intake-data" / f"{slug}.json",
-        Path(r"C:\Users\lion_\Documents\Projects\sonic-sounds\intake-data") / f"{slug}.json",
+        Path(__file__).resolve().parent.parent / "intake-data" / f"{slug}.json",
     ]
     for c in candidates:
         if c.exists():
@@ -338,7 +338,7 @@ def main():
         for c in [
             album_dir / "intake-data" / f"{album_dir.name}.json",
             album_dir.parent / "intake-data" / f"{album_dir.name}.json",
-            Path(r"C:\Users\lion_\Documents\Projects\sonic-sounds\intake-data") / f"{album_dir.name}.json",
+            Path(__file__).resolve().parent.parent / "intake-data" / f"{album_dir.name}.json",
         ]:
             print(f"        {c}", file=sys.stderr)
         sys.exit(1)

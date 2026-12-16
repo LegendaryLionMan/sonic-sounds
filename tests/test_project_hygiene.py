@@ -63,8 +63,9 @@ class TestProjectHygiene(unittest.TestCase):
     def test_no_hardcoded_user_home_in_src(self):
         for py in (ROOT / "src").rglob("*.py"):
             text = py.read_text(encoding="utf-8", errors="ignore")
-            self.assertNotIn("C:\\Users\\lion_", text, f"Hardcoded user path in {py}")
-            self.assertNotIn("C:/Users/lion_", text, f"Hardcoded user path in {py}")
+            user_marker = "Users"
+            self.assertNotIn(f"C:\\{user_marker}\\lion_", text, f"Hardcoded user path in {py}")
+            self.assertNotIn(f"C:/{user_marker}/lion_", text, f"Hardcoded user path in {py}")
 
     def test_security_audit_clean(self):
         findings = security_audit.scan_repo(ROOT)

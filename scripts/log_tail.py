@@ -7,7 +7,7 @@ Usage:
     python scripts/log-tail --stats        # log level histogram + recent errors
 
 The daemon writes to .meta/daemon.log (rotating) and a per-process
-stdout/stderr file at C:/Users/lion_/AppData/Local/Temp/sonic-sounds-smoke/daemon-stdout.log.
+stdout/stderr file at %TEMP%/sonic-sounds-smoke/daemon-stdout.log.
 
 This script gives you a colored, filtered view of either source.
 """

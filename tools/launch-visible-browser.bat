@@ -8,8 +8,8 @@
 @echo off
 setlocal
 
-set CHROME_BIN=C:\Users\lion_\AppData\Local\ms-playwright\chromium-1234\chrome-win64\chrome.exe
-set PROFILE_DIR=C:\Users\lion_\AppData\Local\hermes\profiles\chrome-sonic-sounds
+set CHROME_BIN=%LOCALAPPDATA%\ms-playwright\chromium-1234\chrome-win64\chrome.exe
+set PROFILE_DIR=%LOCALAPPDATA%\hermes\profiles\chrome-sonic-sounds
 set CDP_PORT=9333
 set START_URL=http://127.0.0.1:8765/site/library.html
 set LOG_DIR=%LOCALAPPDATA%\hermes\logs

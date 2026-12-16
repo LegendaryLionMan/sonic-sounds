@@ -98,8 +98,8 @@ from the dev project. See R10 for the album canonical rule. After any write
 to the project source files, run the mirror loop:
 
 ```bash
-PROJ='C:\Users\lion_\Documents\Projects\sonic-sounds'
-ONE='C:\Users\lion_\OneDrive\Hermes\Agents\planning\sonic-sounds'
+PROJ="$HOME/Documents/Projects/sonic-sounds"
+ONE="$HOME/OneDrive/Hermes/Agents/planning/sonic-sounds"
 cd "$PROJ" && find . -type f -not -path "./.git/*" -not -path "./.od-skills/*" \
     -not -path "./archive/*" -not -path "./albums/*" | while read f; do
   [ ! -f "$ONE/$f" ] || [ "$(md5sum "$PROJ/$f" | cut -c1-32)" != "$(md5sum "$ONE/$f" | cut -c1-32)" ] \
@@ -155,7 +155,7 @@ mirror.
 **Pattern:**
 
 ```
-C:\Users\lion_\OneDrive\Hermes\albums\{slug}/
+~/OneDrive/Hermes/albums/{slug}/
 ├── README.md                           ← album overview (Pyro Altar/Twenty-Two, etc.)
 ├── music/                              ← MP3s (with ID3v2.3 tags + cover art)
 ├── lyrics/                             ← lyrics .md

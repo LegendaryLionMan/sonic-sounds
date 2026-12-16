@@ -6,7 +6,7 @@ Usage:
     python scripts/screenshot-diff --threshold 2  # fail if pixel diff > 2%
 
 The e2e visual suite saves 42 PNGs to
-C:/Users/lion_/AppData/Local/Temp/sonic-sounds-smoke/e2e-advanced/.
+%TEMP%/sonic-sounds-smoke/e2e-advanced/.
 This script:
   - On first run: --update copies current to a baseline dir
   - On later runs: compares every PNG to the baseline pixel-by-pixel

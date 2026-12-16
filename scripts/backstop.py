@@ -22,10 +22,11 @@ import argparse
 import hashlib
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
-SHOT_DIR = Path(r"C:\Users\lion_\AppData\Local\Temp\sonic-sounds-smoke\backstop")
+SHOT_DIR = Path(tempfile.gettempdir()) / "sonic-sounds-smoke" / "backstop"
 BASELINE_DIR = SHOT_DIR / "baseline"
 ALL_PAGES = ["albums.html", "studio.html", "intake.html", "library.html",
              "dashboard.html", "album.html", "index.html"]
