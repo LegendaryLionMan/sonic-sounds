@@ -32,7 +32,7 @@ _log = logging.getLogger("sonic_sounds.sweepers.mirror")
 
 def _md5(path: Path) -> str:
     """Compute md5 of a file. Returns hex digest."""
-    h = hashlib.md5()
+    h = hashlib.md5(usedforsecurity=False)
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(64 * 1024), b""):
             h.update(chunk)
