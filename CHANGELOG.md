@@ -10,8 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.3] — 2026-12-16
+
 ### Fixed
 - Consolidated the duplicate `### Fixed` headings in the `0.5.0` section of `CHANGELOG.md` (closes #10).
+
+### Pull requests
+- docs: consolidate duplicate ### Fixed heading in v0.5.0 changelog (#14)
 
 ## [0.5.2] — 2026-12-16
 
