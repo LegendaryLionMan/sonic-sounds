@@ -13,11 +13,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SNAP_BASE = Path(r"C:\Users\lion_\AppData\Local\Temp\sonic-sounds-smoke\snapshots")
+SNAP_BASE = Path(tempfile.gettempdir()) / "sonic-sounds-smoke" / "snapshots"
 
 ALL_PAGES = ["albums.html", "studio.html", "intake.html", "library.html",
              "dashboard.html", "album.html", "index.html"]

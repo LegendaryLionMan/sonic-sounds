@@ -12,11 +12,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SHOT_BASE = Path(r"C:\Users\lion_\AppData\Local\Temp\sonic-sounds-smoke\inspect")
+SHOT_BASE = Path(tempfile.gettempdir()) / "sonic-sounds-smoke" / "inspect"
 SHOT_BASE.mkdir(parents=True, exist_ok=True)
 
 ALL_PAGES = ["albums.html", "studio.html", "intake.html", "library.html",

@@ -23,7 +23,7 @@ import urllib.request
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-PYTHON = Path(os.environ.get("HERMES_VENV_PYTHON", r"C:\Users\lion_\AppData\Local\hermes\hermes-agent\venv\Scripts\python.exe"))
+PYTHON = Path(os.environ.get("HERMES_VENV_PYTHON", str(Path.home() / "AppData" / "Local" / "hermes" / "hermes-agent" / "venv" / "Scripts" / "python.exe")))
 HOST = "127.0.0.1"
 PORT = 8765
 PID_FILE = PROJECT_ROOT / ".meta" / "preview_daemon.pid"

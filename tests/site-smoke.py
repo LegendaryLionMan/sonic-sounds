@@ -4,10 +4,10 @@ Tests both intake.html and dashboard.html at desktop viewport (1440x900)
 Captures screenshots to sonic-sounds-smoke-*.png
 """
 from playwright.sync_api import sync_playwright
-import sys, os, json, time
+import sys, os, json, tempfile, time
 
 BASE = "http://127.0.0.1:8765/site"
-SHOTS_DIR = r"C:\Users\lion_\AppData\Local\Temp"
+SHOTS_DIR = tempfile.gettempdir()
 
 errors = []
 results = []

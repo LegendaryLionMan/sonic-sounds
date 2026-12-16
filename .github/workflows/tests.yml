@@ -9,6 +9,9 @@ on:
   # start no workflows, but the required checks still have to pass).
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   unit:
     name: unit (pytest)
@@ -110,6 +113,7 @@ jobs:
       - name: Security secret scan
         run: |
           python tools/security_audit.py
+          python tools/security_gate.py --profile webapp --offline --fail-on high
       - name: Audit CSS for hardcoded colors
         run: |
           python scripts/css_audit.py | tee css-audit.txt

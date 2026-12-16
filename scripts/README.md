@@ -39,7 +39,7 @@ for your own workflow — they compose, they don't fight each other.
 ### `dev.py` — single-command daemon launcher
 Consolidates the "find the daemon, kill it, restart it" workflow.
 Auto-port (scans for next free port if 8765 is busy), writes logs to
-`C:/Users/lion_/AppData/Local/Temp/sonic-sounds-smoke/daemon-stdout.log`.
+`%TEMP%/sonic-sounds-smoke/daemon-stdout.log`.
 
 ### `e2e.py` — one-shot E2E orchestrator
 Wraps `e2e/test_advanced.py` with daemon lifecycle management. By
@@ -84,7 +84,7 @@ now guarded automatically, but it's worth knowing what they are.
 ### 1. Stale daemon on the port
 
 There is a **second checkout** of this project at
-`C:\Users\lion_\Documents\Projects\album-studio`. If a daemon from that
+`~/Documents/Projects/album-studio`. If a daemon from that
 tree already holds `:8765`, every browser assertion in the suite
 validates the *wrong code* — and still passes, because the two trees
 are close enough to satisfy the same assertions.

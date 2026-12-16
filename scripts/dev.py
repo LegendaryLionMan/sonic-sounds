@@ -140,7 +140,8 @@ def start_daemon(port: int) -> int:
             print(f"[dev] no free port in {port}..{port+20}")
             return 1
 
-    log_path = Path(r"C:\Users\lion_\AppData\Local\Temp\sonic-sounds-smoke\daemon-stdout.log")
+    import tempfile
+    log_path = Path(tempfile.gettempdir()) / "sonic-sounds-smoke" / "daemon-stdout.log"
     err_path = log_path.with_suffix(".err.log")
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text("")

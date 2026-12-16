@@ -10,9 +10,9 @@ Why raw CDP instead of Playwright:
   work reliably.
 
 The user's Chrome window must be running first. To launch it:
-  "C:/Users/lion_/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe" ^
+  "%LOCALAPPDATA%/ms-playwright/chromium-1234/chrome-win64/chrome.exe" ^
     --remote-debugging-port=9333 ^
-    --user-data-dir="C:/Users/lion_/AppData/Local/hermes/profiles/chrome-sonic-sounds" ^
+    --user-data-dir="%LOCALAPPDATA%/hermes/profiles/chrome-sonic-sounds" ^
     --window-name=sonic-sounds-verify ^
     --window-size=1280,820 --window-position=200,150 ^
     "http://127.0.0.1:8765/site/library.html"
@@ -31,13 +31,14 @@ import os
 import json
 import asyncio
 import base64
+import tempfile
 import urllib.request
 from pathlib import Path
 
 import websockets
 
 CDP_HTTP = "http://127.0.0.1:9333"
-SHOT_DIR = Path(r"C:\Users\lion_\AppData\Local\Temp\sonic-sounds-smoke")
+SHOT_DIR = Path(tempfile.gettempdir()) / "sonic-sounds-smoke"
 SHOT_DIR.mkdir(parents=True, exist_ok=True)
 
 
