@@ -10,9 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.2] — 2026-12-16
+
 ### Added
 - **Blocking Security Gate, Credentials Check & `.gitignore` Verification** (`tools/security_gate.py`, `.github/workflows/security-scan.yml`): enforces credential safety, mandatory `.gitignore` patterns, zero hardcoded personal paths across `scripts/`/`tools/`/`tests/`/`docs/`, and CycloneDX SBOM generation.
 - **Opt-In Dependency Check** (`tools/deps_check.py`, `tools/deps-policy.json`, `.github/workflows/deps-check.yml`, `.github/workflows/dependency-review.yml`, `.github/dependabot.yml`): report-only weekly summary by default (`"auto_pr": false`, Dependabot `open-pull-requests-limit: 0`), plus hardened `.gitignore`.
+
+### Pull requests
+- chore: add blocking security gate, opt-in deps check & clean paths (#12)
 
 ## [0.5.1] — 2026-12-14
 
