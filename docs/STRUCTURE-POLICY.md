@@ -32,7 +32,7 @@ sonic-sounds/
 ├── e2e/                               ← 5-layer E2E orchestrator + Playwright + advanced suites
 ├── tools/                             ← render_branding.py, qa_capture.py, security_audit.py
 ├── qa_screenshots/                    ← deterministic Playwright UI/theme captures
-├── docs/                              ← USER_MANUAL.md, TECHNICAL.md, DESIGN.md, header-banner.png
+├── docs/                              ← USER_MANUAL.md, TECHNICAL.md, DESIGN.md, WRITING-GUIDE.md, VISUAL-GUIDE.md, GLOSSARY.md, header-banner.png
 ├── intake-data/                       ← 26-question schema (schema.json)
 ├── albums/                            ← local album outputs (media binaries gitignored)
 └── archive/                           ← historical planning, sandboxes, and design assets (gitignored)

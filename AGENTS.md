@@ -85,8 +85,12 @@ python -m cli doctor                  # Verify Python, DB, ffmpeg, and mmx 1.0.3
 python -m pytest tests/ -q            # Full unit & HTTP integration suite
 python e2e/run_all.py                 # Full 5-suite E2E + Playwright verification
 python tools/security_audit.py        # Secret & credential scan
+python tools/security_gate.py --profile webapp --offline --fail-on high
+python tools/check_documentation.py   # Blocking doc/visual check (--advisory for tips)
 python scripts/css_audit.py           # Theme token audit
 ```
+
+Follow [`docs/WRITING-GUIDE.md`](docs/WRITING-GUIDE.md), [`docs/VISUAL-GUIDE.md`](docs/VISUAL-GUIDE.md), and [`docs/GLOSSARY.md`](docs/GLOSSARY.md) when updating documentation or HTML surfaces.
 
 ## Versioning and releases (any harness)
 

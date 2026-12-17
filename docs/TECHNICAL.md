@@ -307,6 +307,11 @@ sequenceDiagram
     studio.js->>studio.js: refresh()
 ```
 
+Summary of the `studio.js` flow:
+1. On `DOMContentLoaded`, `studio.js` reads `?session=` from the URL and polls `/api/sessions`, `/api/albums/<id>`, tracks, assets, events, decisions, and cover artwork every 15 seconds.
+2. While a session is active, `pollEvents()` fetches incremental updates via `/api/sessions/<id>/events?since_id=N` every 2 seconds.
+3. Clicking `[INVOKE]` on a layer sets an optimistic `todo` state, posts to `/api/build/invoke`, updates the cell to `done` on completion, and triggers `refresh()`.
+
 ### 7.3 Cache-busting
 
 Each `<script src>` uses a `?v=dayNN` query param to bust the browser cache:

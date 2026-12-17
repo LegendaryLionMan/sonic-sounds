@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Documentation quality gate & writing guides**: added `docs/WRITING-GUIDE.md`, `docs/VISUAL-GUIDE.md`, `docs/GLOSSARY.md`, `tools/check_documentation.py` (with local-server path support for `site/`), and `tests/test_documentation.py`, wired into `.github/workflows/tests.yml`.
+- Added written flow summary for `studio.js` Mermaid sequence diagram in `docs/TECHNICAL.md` and fixed the stale `AGENTS.md` link in `.github/PULL_REQUEST_TEMPLATE.md`.
+
+### Security
+- Synced updated `tools/auto_release.py`, `tools/security_gate.py`, `tools/deps_check.py`, and `.github/workflows/{auto-release,deps-check,security-scan}.yml` from WebApp boilerplate `v1.1.10`.
+
 ## [0.5.3] — 2026-12-16
 
 ### Fixed
