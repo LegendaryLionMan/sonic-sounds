@@ -114,6 +114,10 @@ jobs:
         run: |
           python tools/security_audit.py
           python tools/security_gate.py --profile webapp --offline --fail-on high
+      - name: Check documentation links & accessible visuals
+        run: |
+          python tools/check_documentation.py
+          python tools/check_documentation.py --advisory >> "$GITHUB_STEP_SUMMARY" || true
       - name: Audit CSS for hardcoded colors
         run: |
           python scripts/css_audit.py | tee css-audit.txt

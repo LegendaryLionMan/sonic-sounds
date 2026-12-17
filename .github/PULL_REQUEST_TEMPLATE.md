@@ -24,9 +24,9 @@ A 1-2 sentence summary. The diff will tell the rest.
 
 If this is visual, attach before/after. **Required** for any UI change.
 
-## CATCH-UP.md update
+## AGENTS.md & docs update
 
-If you added/changed a behavior, did you also update [CATCH-UP.md](./CATCH-UP.md)? It is the source of truth for future LLM sessions.
+If you added/changed a behavior, did you also update [AGENTS.md](../AGENTS.md) and matching docs in `docs/`? Run `python tools/check_documentation.py` before opening the PR.
 
 ## Breaking changes
 
