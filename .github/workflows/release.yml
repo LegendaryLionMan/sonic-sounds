@@ -10,17 +10,12 @@ name: Release
 #   - only the job that uploads holds write permission, and it uploads what was verified.
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Existing release tag vX.Y.Z (leave empty when the workflow is run on the tag itself)"
-        required: false
-        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ inputs.tag || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -34,24 +29,14 @@ jobs:
       - name: Resolve the release tag
         id: tag
         env:
-          INPUT_TAG: ${{ inputs.tag }}
           REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
+          TAG: ${{ github.ref_name }}
         run: |
-          if [ -n "$INPUT_TAG" ]; then
-            if [ "$REF_TYPE" = "tag" ] && [ "$INPUT_TAG" != "$REF_NAME" ]; then
-              echo "::error::Tag input ($INPUT_TAG) differs from workflow ref ($REF_NAME)."
-              exit 1
-            fi
-            TAG="$INPUT_TAG"
-          elif [ "$REF_TYPE" = "tag" ]; then
-            TAG="$REF_NAME"
-          else
-            echo "::error::Run this workflow on a release tag, or give the tag input. A branch ($REF_NAME) is never released."
+          if [ "$REF_TYPE" != "tag" ]; then
+            echo "::error::Run this workflow on a release tag. A branch ($TAG) is never released."
             exit 1
           fi
           # Whole-string match: a value with a newline or spaces never reaches GITHUB_OUTPUT.
-          # (Such a value would also key its own concurrency group; it is rejected here.)
           if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::'$TAG' is not a release tag (vMAJOR.MINOR.PATCH)."
             exit 1
@@ -113,10 +98,10 @@ jobs:
       run:
         shell: bash
     steps:
+      # The commit of the tag this workflow runs on, the one that `verify` checked.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          ref: ${{ needs.verify.outputs.sha }}
       - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
       - name: Install FFmpeg
         run: |

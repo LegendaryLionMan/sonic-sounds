@@ -8,7 +8,6 @@ use sonic_core::db;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::Path;
-use std::time::{Duration, Instant};
 use support::{Studio, pattern};
 
 const LEGACY: &[u8] = include_bytes!("fixtures/v0_5_4.sqlite");
@@ -101,6 +100,7 @@ fn listens_only_on_this_computer() {
 #[cfg(unix)]
 #[test]
 fn stops_cleanly_and_records_the_job_it_interrupts() {
+    use std::time::{Duration, Instant};
     let studio = Studio::seeded();
     let daemon = studio.start();
     let port = daemon.port;
