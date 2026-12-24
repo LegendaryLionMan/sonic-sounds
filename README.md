@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.5.4"><img src="https://img.shields.io/badge/release-v0.5.4-f0c53c?style=for-the-badge" alt="Release v0.5.4"></a>
+  <a href="https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.5.5"><img src="https://img.shields.io/badge/release-v0.5.5-f0c53c?style=for-the-badge" alt="Release v0.5.5"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2dd8f0?style=for-the-badge" alt="MIT License"></a>
   <img src="https://img.shields.io/badge/rust-webassembly-dea584?style=for-the-badge" alt="Written in Rust and WebAssembly">
   <img src="https://img.shields.io/badge/MiniMax-mmx%201.0.31-f25cb0?style=for-the-badge" alt="MiniMax mmx 1.0.31">
@@ -198,7 +198,7 @@ The second command starts the real program with test data and checks it in Chrom
 
 Sonic Sounds follows [Semantic Versioning](https://semver.org/) using Git tags and [GitHub Releases](https://github.com/LegendaryLionMan/sonic-sounds/releases).
 
-- Current release: **[`v0.5.4`](https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.5.4)** — see [`CHANGELOG.md`](CHANGELOG.md).
+- Current release: **[`v0.5.5`](https://github.com/LegendaryLionMan/sonic-sounds/releases/tag/v0.5.5)** — see [`CHANGELOG.md`](CHANGELOG.md).
 
 ## License
 

@@ -1423,7 +1423,7 @@ dependencies = [
 
 [[package]]
 name = "sonic-core"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "anyhow",
  "id3",
@@ -1445,7 +1445,7 @@ dependencies = [
 
 [[package]]
 name = "sonic-sounds"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "anyhow",
  "axum",
@@ -1466,7 +1466,7 @@ dependencies = [
 
 [[package]]
 name = "sonic-tools"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1492,7 +1492,7 @@ dependencies = [
 
 [[package]]
 name = "sonic-web"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "js-sys",
  "serde_json",
