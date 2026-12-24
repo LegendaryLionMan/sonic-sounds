@@ -1,13 +1,21 @@
-# Canonical Glossary — WebApp Boilerplate
+# Glossary
 
-Use these canonical terms consistently across `README.md`, `04. Documentation/`, HTML UI labels, and skill files (`TPL-007`). Derived apps may define domain-specific terms in `04. Documentation/GLOSSARY-LOCAL.md` (marked `project_owned` in `tools/boilerplate-manifest.json`).
+Use these words in the documentation, the interface and the skills.
 
-| Canonical Term | Meaning | Avoid Mixing With |
+| Term | Meaning | Do not call it |
 | :--- | :--- | :--- |
-| **Standalone offline bundle** | Single self-contained HTML file compiled by `cli build` into `dist/` with inlined CSS/JS/images and stripped `PWA-BEGIN`/`PWA-END` blocks. | "Deployed PWA", "web app" |
-| **Deployed PWA** | The `site/` folder hosted over HTTPS (or served locally via `cli serve`) with `manifest.webmanifest`, `sw.js`, and icons active. | "Offline HTML file", "bundle" |
-| **Loopback server (`127.0.0.1`)** | Local preview HTTP server started by `cli serve`, bound strictly to `127.0.0.1`. | "Public server", "`0.0.0.0`" |
-| **Dry run (`--dry-run`)** | Preview mode that prints planned actions or exact `mmx` arguments without writing files or calling remote APIs. | "Run", "test execute" |
-| **Optional MiniMax (`mmx`)** | Multimodal CLI integration kept strictly opt-in (`cli doctor` exits `0` without it unless `--require-mmx` is passed). | "Required AI engine" |
-| **Observed vs. pending** | Mark browser, device, or API behavior **observed** only after running and reading output in the current session; mark everything else **pending**. | "Verified" (for unexecuted steps) |
-| **Managed / Merge / Project-owned** | Boilerplate upgrade tiers in `tools/boilerplate-manifest.json`: auto-merged tools/docs (`managed`), 3-way reviewed workflows (`merge`), and untouched app files (`project_owned`). | Informal "core/user files" |
+| **Studio** | The whole program, and also the page `studio.html` | "App", "platform" |
+| **Workspace** | The page with three panes, `workspace.html` | "Dashboard" |
+| **Classic views** | `studio.html`, `albums.html`, `album.html`, `library.html`, `intake.html`, `dashboard.html` | "Old pages" |
+| **Daemon** | The `sonic-sounds serve` process, on `127.0.0.1` | "Public server", "`0.0.0.0`" |
+| **Interface** | The pages with the WebAssembly module | "Front end build" |
+| **Vault** | The 12 folders of an album | "Storage bucket" |
+| **Layer** | One of the 12 steps of an album, such as `06_cover_art` | "Stage", "day" |
+| **Job** | One run of a layer for an album | "Task" |
+| **Maintenance task** | One of the five periodic tasks of the daemon | "Job" |
+| **Session** | A period of work on an album. At most three are open | "Login" |
+| **Sonic DNA** | The locked answers that define the sound of an album | "Prompt" |
+| **Package** | The archive of a release, with the program and the interface | "Bundle", "PWA" |
+| **Dry run (`--dry-run`)** | Shows the command and runs nothing | "Test run" |
+| **Optional MiniMax (`mmx`)** | External program for generated media. The library and the player work without it | "Required AI engine" |
+| **Observed, pending** | *Observed* only after you ran it and read the output. Anything else is *pending* | "Verified", for steps you did not run |

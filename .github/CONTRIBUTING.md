@@ -1,41 +1,74 @@
 # Contributing to Sonic Sounds
 
-Thank you for contributing to **Sonic Sounds**! Please follow these guidelines to keep the studio local-first, zero-build, and well-tested.
+Thank you for contributing to **Sonic Sounds**. These rules keep the studio local, small and tested.
 
 ## Development Setup
 
-```powershell
-git clone https://github.com/LegendaryLionMan/sonic-sounds.git
-cd sonic-sounds
-python -m pip install -e ".[test]"
-python -m playwright install chromium
-python -m cli doctor
+1. Install [Rust](https://rustup.rs/), [FFmpeg](https://ffmpeg.org/download.html) and Chrome or Chromium. Use the current stable Rust.
+2. Get the code:
+
+   ```bash
+   git clone https://github.com/LegendaryLionMan/sonic-sounds.git
+   ```
+
+3. In the new folder, add the WebAssembly target:
+
+   ```bash
+   rustup target add wasm32-unknown-unknown
+   ```
+
+4. Build the interface. Do it again after each change in `crates/web`:
+
+   ```bash
+   cargo run -p sonic-tools -- web
+   ```
+
+5. Start the program:
+
+   ```bash
+   cargo run -p sonic-sounds -- serve
+   ```
+
+Set `SONIC_SOUNDS_DB_PATH` and `SONIC_SOUNDS_ALBUMS_ROOT` to a temporary folder if you do not want to work on your own albums.
+
+To run the quick checks before each commit, turn on the hooks once:
+
+```bash
+git config core.hooksPath .githooks
 ```
 
-## Project Layout
+## Rules
 
-- `src/sonic_sounds/` — package metadata, portable path helpers (`paths.py`), and MiniMax `mmx` 1.0.31+ multimodality (`mmx.py`)
-- `src/build/` — Quart ASGI daemon, blueprints (`handlers_*.py`), build runner, lock, and Windows-safe singleton lock
-- `src/db/` — SQLite WAL connection pool, `schema.sql`, tracked migrations (`migrations/`), and seed
-- `src/sweepers/` — 5 background health threads (`idle_pause`, `wal_checkpoint`, `quota`, `mirror`, `log_rotate`)
-- `src/cli.py` — CLI verb surface (`serve`, `status`, `list`, `chat`, `invoke`, `finalize`, `doctor`)
-- `site/` — zero-build HTML, CSS custom properties (`themes.css`), and plain JS (`header-player.js`, etc.)
-- `tests/` & `e2e/` — unit, HTTP integration, Playwright E2E, and 10-suite advanced verification
+1. **Interface in Rust.** Interactive logic goes in `crates/web`. `site/boot.js` is the only handwritten JavaScript.
+2. **Player.** Keep the 78×46 cassette and the order of the controls: `⟲ ⏮ ▷ ⏭ ⟳ ↻ 🔀`.
+3. **Themes.** Colours come from the tokens in `site/themes.css`. A change must work in the six themes.
+4. **Local only.** The daemon listens on `127.0.0.1`. Do not add telemetry. Never commit secrets, databases or personal albums.
+5. **Paths and Windows.** Get folders from `crates/core/src/paths.rs`. Never send a signal to a process to find out if it exists.
+6. **MiniMax.** Every call goes through `crates/core/src/mmx.rs`. Tests use `fake-mmx`, never a real key.
+7. **Versions.** Do not change the version in a pull request. Describe the change under `## [Unreleased]` in `CHANGELOG.md`.
 
-## Non-Negotiable Rules
+## Checks Before a Pull Request
 
-1. **Zero-Build Frontend (`site/`)**: Plain HTML/CSS/JS only. Keep the 6 themes in `site/themes.css` and preserve the `78×46` clean cassette visual and transport order (`⟲ ⏮ ▷ ⏭ ⟳ ↻ 🔀`) in `site/header-player.js`.
-2. **Local-First & Safe**: Daemon binds to `127.0.0.1` only. Never commit secrets, `.env*`, `*.key`, `*.pem`, or `.meta/*.db*`.
-3. **Portable Paths & Windows Safety**: Resolve project paths through `src/sonic_sounds/paths.py`. Never use `os.kill(pid, 0)` on Windows or hardcode user home directories.
-4. **MiniMax `mmx` Integration**: Route all multimodal calls through `src/sonic_sounds/mmx.py` (never combine `--quiet --output json` on `mmx text chat`; never allow `music-2.6` or older).
+```bash
+cargo fmt --all -- --check
+```
 
-## Verification Before Opening a PR
+```bash
+cargo clippy --locked --workspace --all-targets -- -D warnings
+```
 
-Run all checks locally:
+```bash
+cargo test --locked --workspace
+```
 
-```powershell
-python -m pytest tests/ -q
-python e2e/run_all.py
-python tools/security_audit.py
-python scripts/css_audit.py
+```bash
+cargo run -p sonic-tools -- e2e
+```
+
+```bash
+cargo run -p sonic-tools -- docs
+```
+
+```bash
+cargo run -p sonic-tools -- security --offline --fail-on high
 ```

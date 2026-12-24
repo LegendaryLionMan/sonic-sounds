@@ -10,8 +10,8 @@
 | File | Role |
 |---|---|
 | `site/themes.css` | All 6 themes as `:root[data-theme="..."]` blocks. Loads on every page before any other stylesheet. |
-| `site/themes.js` | Sets `document.documentElement.dataset.theme` from localStorage. Listens for `theme:change` events. Provides a `Themes` API for the picker. |
-| `site/theme-picker.js` | Renders the picker dropdown (mounted in the topbar). |
+| `site/boot.js` | Puts the saved theme on the page before the first paint. |
+| `crates/web/src/themes.rs` | Changes and saves the theme, and draws the picker in the topbar. |
 | `site/themes/DESIGN.md` | This file. |
 | `site/themes/palettes.json` | Canonical 16-color + extra palette per theme, used as the source of truth and for documentation generation. |
 
@@ -98,7 +98,7 @@ localStorage["sonic-sounds:theme"] = {
 }
 ```
 
-`themes.js` reads on `DOMContentLoaded`, applies immediately to avoid flash. If the stored theme is unknown (corrupt or renamed), falls back to `mixtape85`.
+`boot.js` applies the saved theme at once, to avoid a flash. If the stored theme is unknown (corrupt or renamed), falls back to `mixtape85`.
 
 ### 1.5 Accessibility
 
@@ -279,7 +279,7 @@ localStorage["sonic-sounds:theme"] = {
 
 ## 4. Component coverage
 
-Every component must work in every theme. Validation: `tests/test_theme_coverage.py` checks that the following classes exist in `site/themes.css` with each theme variant:
+Every component must work in every theme. `sonic-tools e2e` opens the pages in each theme and measures the contrast. `sonic-tools css` lists colours written outside the tokens. These classes have a variant for each theme:
 
 - `.topbar`, `.pill`, `.cmd`, `.crumb`
 - `.eyebrow`, `.h1`, `.h2`, `.p`
@@ -289,4 +289,4 @@ Every component must work in every theme. Validation: `tests/test_theme_coverage
 - `.status-active`, `.status-paused`, `.status-done`, `.status-blocked`
 - `.theme-switch` / theme picker itself
 
-(Plus visual verification via `desktop_preview` on each theme — see `tools/theme-tour.py`.)
+To see every page in every theme, run `cargo run -p sonic-tools -- screenshots --sweep <folder> --theme all`.

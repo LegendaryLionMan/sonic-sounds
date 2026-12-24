@@ -1,34 +1,38 @@
 ---
 name: security-and-deps
 description: >-
-  Run the blocking release Security Gate (credentials check, .gitignore completeness &
-  tracked-ignored verification, static checks, workflow hardening, and CycloneDX SBOM),
+  Run the blocking release Security Gate (credentials, .gitignore, static checks,
+  workflows and CycloneDX SBOM),
   manage time-boxed .security-ignore.json waivers, inspect dependency health & licenses,
   and toggle opt-in dependency PRs.
 ---
 
 # Security Gate, Credentials/.gitignore Audit & Opt-In Dependencies
 
-## 1. Local & Release Security Gate (`tools/security_gate.py`)
+## 1. Security gate
 
-Run before every commit and automatically as a **blocking job** in `.github/workflows/release.yml` (via `security-scan.yml`) before every GitHub Release:
+This command makes the checks that need no network. Run it before a commit:
 
-```powershell
-# Offline PR/pre-commit check (credentials + .gitignore + static + workflows)
-python tools/security_gate.py --profile webapp --offline --fail-on high
-
-# Full report + CycloneDX 1.5 SBOM export (clean .tmp/ before commit)
-python tools/security_gate.py --profile webapp --fail-on high --out .tmp/SECURITY-REPORT.md --sbom-out .tmp/sbom.cdx.json
+```bash
+cargo run -p sonic-tools -- security --offline --fail-on high
 ```
 
-What blocks at `high` / `critical` on every release:
-1. **Credentials Check**: forbids `.env`, `.env.*` (except `.env.example`/`.sample`/`.template`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `credentials*.json`, `*service-account*.json`, `secrets.*`, `.pypirc`, `.npmrc`, `id_rsa*`, `id_ed25519*`, private-key blocks, credentialed URIs, hardcoded secret/token literals, and `gitleaks` hits.
-2. **`.gitignore` Completeness & Tracked-Ignored Verification**: checks that `.gitignore` ignores all mandatory secret/credential patterns (`high`) and build/runtime patterns (`medium`), and checks `git ls-files -i -c --exclude-standard` for tracked files matching `.gitignore`.
-3. **Vulnerability & Static Checks**: `pip-audit`, `npm audit`, `bandit`, zero-`0.0.0.0` bind / `eval` / `exec` / `shell=True`, external assets in offline `dist/*.html`, and GitHub Actions script-injection / missing `permissions:` / `zizmor`.
+This one also uses `cargo-audit`, `gitleaks` and `zizmor`, and writes the report and the list of parts (CycloneDX):
 
-### Time-Boxed Waivers (`.security-ignore.json`)
+```bash
+cargo run -p sonic-tools -- security --fail-on high --out .tmp/SECURITY-REPORT.md --sbom-out .tmp/sbom.cdx.json
+```
 
-Never silence a real credential or vulnerability. For rare reviewed exceptions (non-credential):
+`security-scan.yml` runs the full gate each week, and `release.yml` runs it before it publishes. These findings stop a release:
+
+1. **Secrets**: key files, `.env` files, private keys, addresses with a password, tokens in the code and `gitleaks` findings.
+2. **Ignored files**: a missing pattern in `.gitignore`, or a file under version control that `.gitignore` excludes.
+3. **Code and workflows**: known vulnerabilities, listening on `0.0.0.0`, script injection and missing `permissions:` in workflows.
+
+### Exceptions
+
+Never silence a real secret or vulnerability. For a reviewed exception, add an entry with a date to `.security-ignore.json`:
+
 ```json
 [
   {
@@ -38,23 +42,19 @@ Never silence a real credential or vulnerability. For rare reviewed exceptions (
   }
 ]
 ```
-Expired waivers automatically raise a blocking `high` (`expired_security_waiver`) failure.
 
-## 2. Opt-In Dependency Checks (`tools/deps_check.py`)
+After the date, the entry itself stops the release.
 
-Automated dependency PRs are **OFF by default** (`"auto_pr": false` in `tools/deps-policy.json` and `open-pull-requests-limit: 0` in `.github/dependabot.yml`) so dormant projects stay noise-free.
+## 2. Dependencies
 
-- Inspect offline: `python tools/deps_check.py --profile webapp --offline --markdown`
-- Inspect live PyPI / license / cooldown status: `python tools/deps_check.py --profile webapp --markdown`
-- Enable automated safe non-major PRs per project (any one of):
-  1. Set `"auto_pr": true` in `tools/deps-policy.json`
-  2. Set repo variable `DEPS_AUTO_PR=true` (`gh variable set DEPS_AUTO_PR --body true`)
-  3. Trigger **Actions -> Dependency Check -> Run workflow -> `open_pr: true`**
+This command reports versions, licences and age. Add `--offline` to skip the network:
 
-## 3. GitHub Security Features Sync
-
-```powershell
-python tools/boilerplate_upgrade.py security-sync --repo OWNER/NAME
-python tools/boilerplate_upgrade.py security-sync --all-fleet
+```bash
+cargo run -p sonic-tools -- deps --markdown
 ```
-Enables Dependabot vulnerability alerts, automated security fixes, secret scanning, push protection, and CodeQL default setup.
+
+Automatic pull requests are **off** (`"auto_pr": false` in `tools/deps-policy.json`). To turn them on, do one of these:
+
+- Set `"auto_pr": true` in `tools/deps-policy.json`.
+- Set the repository variable `DEPS_AUTO_PR` to `true`.
+- Run the *Dependency Check* workflow with `open_pr`.

@@ -5,9 +5,9 @@ description: Enforce the canonical 12-folder Maren Sol (Half-Light-Hours) album 
 
 # Sonic Sounds Album Storage Standard (Maren Sol Vault)
 
-Every produced album follows the canonical 12-folder layout established by Maren Sol's *Half-Light Hours* (`~/OneDrive/Hermes/albums/Half-Light-Hours`), enforced by `src/sonic_sounds/storage.py`:
+Every produced album follows the canonical 12-folder layout established by Maren Sol's *Half-Light Hours* (`~/OneDrive/Hermes/albums/Half-Light-Hours`), enforced by `crates/core/src/storage.rs`:
 
-## 1. Canonical 12-Folder Layout (`MAREN_SOL_FOLDERS`)
+## 1. Canonical 12-Folder Layout (`FOLDERS`)
 
 - `cover-art/` — Front square cover, hi-res artwork, variant explorations (`06_cover_art`)
 - `lyrics/` — Markdown track lyrics & structure drafts (`02_lyrics`)
@@ -26,8 +26,8 @@ Every produced album follows the canonical 12-folder layout established by Maren
 
 - **Local Workspace Root:** `albums/<album_id>/` (overrideable via `SONIC_SOUNDS_ALBUMS_ROOT` in tests so unit tests never touch `albums/`).
 - **Canonical OneDrive Vault:** `~/OneDrive/Hermes/albums/` checked with case-insensitive folder matching (so `half-light-hours` resolves `Half-Light-Hours` seamlessly), plus `SONIC_SOUNDS_ALBUM_CANONICAL`.
-- **Never write album artifacts to `~/Music/`** — always write via `AlbumWorkspace(album_id)` into `<albums_root>/<album_id>/` and mirror cleanly to the canonical OneDrive vault.
+- **Never write album artifacts to `~/Music/`** — always write through `Workspace` into `<albums_root>/<album_id>/` and mirror cleanly to the canonical OneDrive vault.
 
 ## 3. Path-Traversal Safety
 
-- Every relative file query (`AlbumWorkspace.resolve_file()` / `GET /api/albums/<id>/storage/file?path=...`) validates via `safe_rel_path()` and `resolved.relative_to(root.resolve())`. Any `..`, drive prefix, or escape MUST raise `ValueError` and return HTTP `403`.
+- Every relative file query (`Workspace::resolve()` / `GET /api/albums/<id>/storage/file?path=...`) goes through `safe_rel_path()` and must stay inside the real path of the album folder. Any `..`, drive prefix or link that leaves it returns HTTP `403`.

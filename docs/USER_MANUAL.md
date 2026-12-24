@@ -3,7 +3,7 @@
 > Plan an album, walk it through the 12-layer build pipeline, ship a
 > final release. This manual is the entry point for every new user.
 
-**Sonic Sounds v0.3.0 · Mixtape '85** · Last updated 2026-12-08
+**Mixtape '85** · Last updated 2026-12-24
 
 ---
 
@@ -36,7 +36,7 @@ flowchart TD
     Intake --> M01toM09[Mandatory questions M01-M09]
     M01toM09 --> R09toR14[Recommended questions R09-R14]
     R09toR14 --> E15toE21[Optional questions E15-E21]
-    E15toM09 --> BriefLock[Concept brief locks to album_briefs]
+    E15toE21 --> BriefLock[Concept brief locks to album_briefs]
     BriefLock --> SessionOpen[First session auto-opens]
 
     AlbumDetail --> OpenSession[Click Open Session]
@@ -61,7 +61,7 @@ flowchart TD
     RunEvents --> AlbumCover
 
     Tracks --> PlayBtn{User clicks ▷}
-    PlayBtn --> AudioPlayer[Audio element loads MP3 from OneDrive]
+    PlayBtn --> AudioPlayer[Header player loads the MP3]
     AudioPlayer --> AudioRange[HTTP Range request streams bytes 0-N]
     AudioRange --> Playing[Audio plays in browser]
 
@@ -71,7 +71,7 @@ flowchart TD
     Complete --> Done[Session status = done]
     Done --> Finalize{User clicks FINALIZE}
     Finalize --> MasterLoud[Two-pass ffmpeg loudnorm to -14 LUFS]
-    MasterLoud --> WriteTags[ID3v2.4 tags via mutagen]
+    MasterLoud --> WriteTags[ID3v2.4 tags]
     WriteTags --> ReleaseReady[Mastered release in albums/<id>/_master/]
     ReleaseReady --> Reopen{Reopen?}
     Reopen -->|Yes| Studio
@@ -205,7 +205,7 @@ DAEMON · 127.0.0.1:8765
 - A sidebar with session metadata and lifecycle buttons (Pause / Resume / Complete)
 - An album cover image (loaded live from `/api/albums/<id>/cover`)
 - A 9-layer build pipeline (visible because the studio shows the first 9 of 12 layers; the remaining 3 are admin/press-kit/finalize accessible via the [invoke] workflow)
-- A track list with **audio play buttons** — click `[▷]` and the MP3 streams from OneDrive via HTTP Range
+- A track list with **audio play buttons** — click `[▷]` and the header player plays the track
 - An events panel that polls every 2 seconds for build events
 - A decisions panel for locked concept-brief answers (M01–M09 mandatory)
 
@@ -215,7 +215,7 @@ DAEMON · 127.0.0.1:8765
 
 `http://127.0.0.1:8765/site/intake.html`
 
-26 questions across three tiers:
+The schema has 26 questions. The page asks 22 of them, in three tiers:
 - **M01–M09** (mandatory) — concept, scope, genre, references, vocal, language, runtime, artist, sonic-DNA
 - **R09–R14** (recommended) — title, tracklist, motif, production, lyrical source, distribution
 - **E15–E21** (optional) — arc, influences, cover-art, anchor, press-scope, music-videos, deadline
@@ -226,26 +226,15 @@ Submitting the form locks the brief into the database and auto-creates an album 
 
 ## 4. Audio playback — how the music player works
 
-The studio's `[▷]` button next to each track triggers:
+Every `[▷]` button uses the cassette player in the header, so only one track sounds at a time. The player asks for `/api/audio/<track_id>`, and the program sends the file in parts. A jump inside the track asks only for the part it needs.
 
-```javascript
-// site/studio.js — loadTrack()
-el.src = `/api/audio/${encodeURIComponent(trackId)}`;
-```
+The program looks for the file of a track in this order:
 
-That endpoint (Day 10 + Day 11 fix in commit `443a036`):
+1. The album folder in `albums/<album_id>/`, or in the folder of `SONIC_SOUNDS_ALBUMS_ROOT`
+2. The folder of `SONIC_SOUNDS_ALBUM_CANONICAL`
+3. `~/OneDrive/Hermes/albums/<album_id>/`
 
-1. Looks up the track in the `tracks` table to get `mp3_path` and `album_id`
-2. Resolves the MP3 file from one of these candidates (in order):
-   - `<project_root>/<mp3_path>`
-   - `<project_root>/music/<basename>`
-   - `~/OneDrive/Hermes/albums/<album_id>/<mp3_path>` ← canonical
-   - `~/OneDrive/Hermes/albums/<album_id>/music/<basename>`
-3. Streams with `send_file(..., conditional=True, mimetype="audio/mpeg")` — the `conditional=True` enables HTTP Range support, so the browser can scrub without re-downloading
-
-The seed stores MP3 paths relative to the OneDrive canonical location (`~/OneDrive/Hermes/albums/<album_id>/music/`), so the canonical path always resolves in production.
-
-**Cover art uses the same pattern** at `/api/albums/<id>/cover`.
+In each folder it tries the path stored with the track and then `music/`. Cover art works in the same way at `/api/albums/<id>/cover`.
 
 ---
 
@@ -327,16 +316,16 @@ Or click the **❓ Help** button in the studio footer. The guide remembers dismi
 When all 9 layers in the studio have been invoked, click **[✓ COMPLETE]** to mark the session done. Then:
 
 1. `POST /api/albums/<id>/finalize` — runs the mastering pipeline
-2. The daemon's `build.runner.run_finalize()`:
+2. The daemon then does this:
    - Master with ffmpeg loudnorm two-pass (`target_lufs=-14` for Spotify, `true_peak_dbtp=-1`)
-   - Write ID3v2.4 tags (artist, album, title, track #, year, ISRC, front-cover APIC) via mutagen
+   - Write ID3v2.4 tags (artist, album, title, track #, year, ISRC, front-cover APIC)
    - Write `loudness-report.json` to `<base>/<album>/_master/`
    - Flip album `status: active → done`
 3. To reopen: `POST /api/albums/<id>/reopen` → flips back to `active`
 
 ---
 
-## 7. The seed data — what `python -m db.seed` produces
+## 7. The seed data — what `sonic-sounds seed` produces
 
 The seed populates Maren Sol's "Half-Light Hours" as the canonical example:
 
@@ -371,7 +360,7 @@ All assets live in the canonical location: `~/OneDrive/Hermes/albums/Half-Light-
 
 ## 7.5 Screenshots
 
-Deterministic Playwright captures live in [`qa_screenshots/`](../qa_screenshots/) and are regenerated via `python tools/qa_capture.py`:
+Chromium captures live in [`qa_screenshots/`](../qa_screenshots/) and are regenerated with `cargo run -p sonic-tools -- screenshots`:
 
 - `01_workspace_studio.png` — Unified 3-pane workspace (Studio view)
 - `02_workspace_create.png` — Suno-inspired Create prompt & style-chip view
@@ -379,6 +368,8 @@ Deterministic Playwright captures live in [`qa_screenshots/`](../qa_screenshots/
 - `04_library_wall.png` — Cassette wall
 - `05_theme_tokyo_night.png` — Tokyo Night theme capture
 - `06_theme_catppuccin_latte.png` — Catppuccin Latte theme capture
+- `07_workspace_mobile.png` — Workspace on a small screen
+- `08_library_mobile.png` — Library on a small screen
 
 ---
 
@@ -424,22 +415,30 @@ Deterministic Playwright captures live in [`qa_screenshots/`](../qa_screenshots/
 
 | Problem | Fix |
 |---|---|
-| "Preview is not opening in Chrome" | The daemon isn't running. Start it: `python -m build.serve --host 127.0.0.1 --port 8765` |
+| "Preview is not opening in Chrome" | The daemon isn't running. Start it: `sonic-sounds serve` |
 | Audio doesn't play | Check that the daemon is running (`/api/health` returns ok). Check the browser console for `404` on `/api/audio/<track_id>`. If 404, the MP3 file may not exist on disk — verify the path under `~/OneDrive/Hermes/albums/<id>/music/` |
-| Cover image is blank | Check that `cover_path` is set on the album row and the file exists. The endpoint falls back through 5 candidate paths |
+| Cover image is blank | Check that `cover_path` is set on the album row and the file exists. Section 4 lists the folders the program searches |
 | Pipeline doesn't update | The events panel polls every 2s. If it doesn't refresh, check the daemon log for events-related errors |
-| "Tracks: ?" appears | Run the seed: `python -m db.seed --force`. The library.js uses `/api/albums?track_count` which is decorated server-side |
+| "Tracks: ?" appears | The album has no tracks in the database. `sonic-sounds seed` adds the example album |
+| "The interface did not load" | The folder `site/wasm/` is missing. Unpack the whole archive again. In a checkout, run `cargo run -p sonic-tools -- web` |
+| "Another daemon is running" | Use the daemon that is open, or stop it. If no process has that number, the next start replaces the lock |
+| `409` when you run a layer | That layer is still running. Wait for it to end. The program does not start paid work twice |
 
 ---
 
-## 10. For developers
+## 10. Copies, recovery and updates
 
-- **Backend:** `src/build/serve.py` (Quart + SQLite). All handlers in `src/build/handlers_*.py`.
-- **Multimodal CLI:** `src/sonic_sounds/mmx.py` (MiniMax `mmx` 1.0.31+ across text, image, video, speech, ASR, vision, search, and `music-3.0`).
-- **Frontend:** `site/*.html` + `site/*.js` + `site/*.css` (zero-build vanilla JS).
-- **Database:** SQLite at `<project_root>/.meta/sonic-sounds.db` (or `SONIC_SOUNDS_DB_PATH`).
-- **Migrations:** `src/db/migrations/` (auto-applied at daemon startup).
-- **Tests:** `python -m pytest tests/ -q` and `python e2e/run_all.py`.
-- **Architecture & Decisions:** See [TECHNICAL.md](TECHNICAL.md) and `AGENTS.md`.
+> [!WARNING]
+> `restore` and `seed --force` replace the database. Stop the daemon first.
 
-See [TECHNICAL.md](TECHNICAL.md) for the architecture deep-dive.
+- **Make a copy:** `sonic-sounds backup` writes a complete copy next to the database. The daemon can stay open. Give a file name to write it somewhere else.
+- **Go back to a copy:** stop the daemon and run `sonic-sounds restore <file>`. The program checks the copy and keeps the current database next to it.
+- **Update:** the program copies the database before it changes its structure. The copy has `before-migration` in its name.
+- **After a crash or power cut:** start the daemon again. It replaces the old lock and marks unfinished builds as failed, so you can run them again.
+- **Go back to version 0.5.4:** that version opens the same database and the same album folders. [MIGRATION.md](MIGRATION.md#6-going-back-to-version-054) has the steps.
+
+`backup` copies the database only. Copy the `albums/` folder with your usual backup program.
+
+## 11. For developers
+
+[TECHNICAL.md](TECHNICAL.md) describes the program and its tests. [AGENTS.md](../AGENTS.md) has the rules for changes.
