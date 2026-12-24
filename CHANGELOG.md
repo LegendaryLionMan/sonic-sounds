@@ -29,6 +29,7 @@ Sonic Sounds is now one Rust program with a WebAssembly interface. Python is no 
 - Running a layer from the workspace, the buttons of the ⌘K menu and Start New Session work.
 - Lyrics you have not saved are no longer replaced when the track changes.
 - Pages no longer scroll sideways on small screens, and text has enough contrast in the six themes.
+- The theme menu stays inside the window when the page changes while it is open.
 - The other corrected defects are in [`docs/MIGRATION.md`](docs/MIGRATION.md#4-defects-of-version-054).
 
 ### Security

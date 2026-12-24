@@ -148,13 +148,12 @@ pub fn themes(lab: &Lab, report: &mut Report) -> Result<()> {
     browser.open(&lab.url("albums.html"))?;
     let theme = "document.documentElement.dataset.theme";
     report.equal("the default theme", browser.eval(theme)?, json!("mixtape85"));
+    let inside = "(() => { const b = document.querySelector('.theme-picker-menu').getBoundingClientRect();
+        return b.left >= 0 && b.right <= innerWidth; })()";
     let mut colours = Vec::new();
     for name in THEMES {
         browser.click(".theme-picker-btn")?;
         browser.until("document.querySelector('.theme-picker.is-open')")?;
-        let inside =
-            "(() => { const b = document.querySelector('.theme-picker-menu').getBoundingClientRect();
-            return b.left >= 0 && b.right <= innerWidth; })()";
         report.check(format!("{name}: the menu fits"), browser.is(inside)?, "it does not");
         browser.click(&format!("[data-theme-id='{name}']"))?;
         browser.until(&format!("{theme} === '{name}'"))?;
@@ -176,6 +175,25 @@ pub fn themes(lab: &Lab, report: &mut Report) -> Result<()> {
     colours.sort_by_key(Value::to_string);
     colours.dedup();
     report.equal("each theme has its own background", colours.len(), THEMES.len());
+
+    // The number of albums arrives while the menu is open and sends the button to another line.
+    let count = |text: &str| format!("document.getElementById('library-count').textContent = '{text}'");
+    browser.click(".theme-picker-btn")?;
+    browser.click("[data-theme-id='gruvbox-dark']")?;
+    browser.eval(&count("…"))?;
+    browser.click(".theme-picker-btn")?;
+    let button = "document.querySelector('.theme-picker-btn').getBoundingClientRect().left";
+    let before = browser.eval(button)?;
+    browser.eval(&count("12 ALBUMS · 120 TRACKS"))?;
+    report.check("the button moves", browser.eval(button)? != before, "it stays, so nothing is tested");
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    report.check("the menu follows the button", browser.is(inside)?, "part of it is outside the window");
+    browser.size(844, 390)?;
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    report.check("the menu fits after a rotation", browser.is(inside)?, "part of it is outside the window");
+    browser.click("[data-theme-id='kanagawa']")?;
+    browser.until(&format!("{theme} === 'kanagawa'"))?;
+    browser.size(390, 844)?;
 
     browser.click(".theme-picker-btn")?;
     browser.key("ArrowDown")?;

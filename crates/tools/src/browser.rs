@@ -302,7 +302,13 @@ impl Browser {
                 if (now) return now;
                 el.scrollIntoView({{block: 'center'}});
                 const then = middle();
-                if (!then) throw Error('covered or hidden: ' + {selector});
+                if (!then) {{
+                    const b = el.getBoundingClientRect();
+                    const over = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+                    const place = [b.left, b.top, b.width, b.height].map(Math.round).join(' ');
+                    throw Error('covered or hidden: ' + {selector} + ' at ' + place + ' in ' + innerWidth + 'x'
+                        + innerHeight + ', under ' + (over ? over.outerHTML.slice(0, 120) : 'nothing'));
+                }}
                 return then;
             }})()",
             selector = json!(selector)
