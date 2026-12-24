@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/studio"]
+members = ["crates/core", "crates/studio", "crates/web", "crates/tools"]
 
 [workspace.package]
 version = "0.5.4"
@@ -12,7 +12,7 @@ repository = "https://github.com/LegendaryLionMan/sonic-sounds"
 [workspace.dependencies]
 anyhow = "1"
 base64 = "0.23"
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 regex = "1"
 semver = "1"
 serde = { version = "1", features = ["derive"] }
@@ -22,6 +22,9 @@ tempfile = "3"
 time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
 toml = "1"
 walkdir = "2"
+# The generator and the library must be the same version. Update both together.
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-cli-support = "=0.2.130"
 
 [profile.release]
 strip = true
@@ -33,3 +36,4 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 panic = "abort"
+strip = false

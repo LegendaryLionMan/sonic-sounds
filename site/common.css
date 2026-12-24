@@ -1,0 +1,104 @@
+/* site/common.css — what every page shares. Loaded last, after the page's own styles.
+ *
+ * Touch targets, focus, overflow, reduced motion and print live here once, so that no page has
+ * to repeat them. Colours come from themes.css.
+ */
+
+[hidden] { display: none !important; }
+
+/* ---------- width: a page never scrolls sideways ---------- */
+html, body { overflow-x: clip; }
+img, video, audio, canvas { max-width: 100%; }
+.shell-page { min-width: 0; }
+.hero-band h1 { overflow-wrap: anywhere; }
+
+/* ---------- targets: 44px, the size of a fingertip ---------- */
+button,
+select,
+summary,
+[role="button"],
+input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+.cmd, .command, .btn, .btn-ghost, .btn-primary, .back-link, .open-link, .ws-legacy-links a, .topbar a {
+  min-height: 44px;
+}
+button, .cmd, .command { min-width: 44px; }
+.cmd, .command, .btn, .btn-ghost, .btn-primary, .back-link, .open-link, .topbar a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.topbar a { text-decoration: none; }
+/* A slider keeps its thin line and gets a tall invisible area around it. */
+input[type="range"] { height: 44px; cursor: pointer; }
+
+/* ---------- keyboard: where the focus is, always visible ---------- */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- navigation bar of the classic pages ---------- */
+.topbar { position: relative; z-index: 60; flex: none; height: auto; flex-wrap: wrap; gap: 10px 12px; background: var(--bg-elevated); }
+.command {
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+}
+.command:hover { background: var(--surface-raised); color: var(--ink); }
+.topbar .crumb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.topbar .pill { white-space: nowrap; max-width: 100%; }
+.topbar .cmd, .topbar .command, .topbar .theme-picker-btn { white-space: nowrap; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+body > .theme-picker-host { display: inline-block; margin: 12px 16px 0; }
+@media (max-width: 719px) {
+  .topbar { padding: 10px 12px; }
+  .topbar .crumb { flex: 1 1 100%; }
+  .topbar .grow { display: none; }
+}
+
+/* ---------- theme picker ---------- */
+.theme-picker-menu { right: auto; visibility: hidden; box-sizing: border-box; width: 320px; max-width: calc(100vw - 32px); overflow-y: auto; }
+.theme-picker.is-open .theme-picker-menu { visibility: visible; }
+.theme-picker-row { min-height: 44px; }
+.theme-picker-row .tpr-name, .theme-picker-row .tpr-desc { display: block; }
+.theme-picker.opens-up .theme-picker-menu { top: auto; bottom: calc(100% + 6px); }
+
+/* ---------- shown when the WebAssembly part cannot start ---------- */
+.boot-error {
+  margin: 16px;
+  padding: 16px 20px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  color: var(--ink);
+  font-family: var(--sans);
+}
+.boot-error code { font-family: var(--mono); overflow-wrap: anywhere; }
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- paper ---------- */
+@media print {
+  .header-player, .topbar, .ws-rail, .ws-inspector, .lifecycle, .cta-bar, .reset-bar, .footer,
+  .theme-picker-host, .toast, #guide-overlay, .ws-hero-actions { display: none !important; }
+  *, *::before, *::after { transition: none !important; }
+  html, body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+  body * { color: #000 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important; }
+  .ws-shell, .studio-shell { display: block; }
+  .card, .card-section, .ws-card, .question, .layer-card { break-inside: avoid; border-color: #999 !important; }
+}

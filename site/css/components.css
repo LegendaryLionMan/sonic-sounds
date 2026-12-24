@@ -369,7 +369,7 @@ a:hover { color: var(--yellow); }
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 .hero-band {
-  padding: var(--sp-2xl) var(--sp-xl);
+  padding: clamp(28px, 7vw, 64px) clamp(16px, 5vw, 48px);
   background: var(--bg-soft);
   border: 1px solid var(--rule);
   border-radius: var(--radius-lg);
@@ -379,7 +379,7 @@ a:hover { color: var(--yellow); }
 }
 .hero-band h1 {
   font-family: var(--display);
-  font-size: var(--fs-3xl);
+  font-size: clamp(40px, 12vw, var(--fs-3xl));
   text-transform: uppercase;
   letter-spacing: 0.02em;
   line-height: 0.95;

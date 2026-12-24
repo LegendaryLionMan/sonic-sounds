@@ -13,18 +13,17 @@ html, body {
   color: var(--ink);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   line-height: 1.45;
-  overflow-x: hidden;
 }
 
-/* Header player sits fixed at 76px top; leave room cleanly */
+/* The header player is fixed at the top; --hp-h is its height at this width. */
 body {
-  padding-top: 76px;
+  padding-top: var(--hp-h);
 }
 
 .ws-shell {
   display: grid;
   grid-template-columns: 268px minmax(0, 1fr) 360px;
-  min-height: calc(100vh - 76px);
+  min-height: calc(100vh - var(--hp-h));
   background: var(--bg);
   color: var(--ink);
 }
@@ -38,8 +37,8 @@ body {
   padding: 16px 14px;
   gap: 16px;
   position: sticky;
-  top: 76px;
-  height: calc(100vh - 76px);
+  top: var(--hp-h);
+  height: calc(100vh - var(--hp-h));
   overflow-y: auto;
 }
 
@@ -454,10 +453,10 @@ body {
 
 .ws-track-row {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto auto auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
+  padding: 3px 12px;
   border-radius: 9px;
   border: 1px solid var(--rule);
   background: var(--surface);
@@ -481,6 +480,17 @@ body {
   color: var(--ink-muted);
 }
 
+button.ws-track-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ws-track-title {
   font-weight: 600;
   font-size: 0.92rem;
@@ -543,7 +553,8 @@ body {
   grid-column: 1 / -1;
 }
 
-.ws-field label {
+.ws-field label, .ws-field-label {
+  margin: 0;
   font-size: 0.78rem;
   font-family: 'JetBrains Mono', monospace;
   color: var(--ink-soft);
@@ -607,7 +618,8 @@ body {
   gap: 6px;
 }
 
-.ws-mmx-card h4 {
+.ws-mmx-card code { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; overflow-wrap: anywhere; }
+.ws-mmx-card h3 {
   margin: 0;
   font-size: 0.88rem;
 }
@@ -741,8 +753,8 @@ body {
   flex-direction: column;
   gap: 14px;
   position: sticky;
-  top: 76px;
-  height: calc(100vh - 76px);
+  top: var(--hp-h);
+  height: calc(100vh - var(--hp-h));
   overflow-y: auto;
 }
 
@@ -847,7 +859,7 @@ body {
 
 @media (max-width: 780px) {
   .ws-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ws-rail {
     position: static;
@@ -858,8 +870,36 @@ body {
   .ws-hero {
     grid-template-columns: 1fr;
   }
+  .ws-hero-cover { width: 96px; height: 96px; }
+  .ws-hero-actions { justify-content: flex-start; }
+  .ws-hero-dna { white-space: normal; }
+  .ws-stage { padding: 16px 12px 28px; }
   .ws-form-grid,
   .ws-vault-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+  .ws-album-list { min-height: 0; max-height: 240px; }
 }
+
+@media (max-width: 520px) {
+  .ws-track-row { grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 8px; padding: 3px 8px; }
+  .ws-track-mood { display: none; }
+}
+
+/* ================= Shared pieces ================= */
+.ws-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ws-card-head { flex-wrap: wrap; }
+.ws-btn { justify-content: center; }
+.ws-btn-icon { padding: 0; }
+.ws-album-meta { min-width: 0; }
+.ws-album-meta > * { display: block; }
+.ws-lib-title { margin: 0; font-size: 0.95rem; }
+.ws-lib-dna { margin: 0; overflow-wrap: anywhere; }
+.ws-lib-card .ws-row { margin-top: auto; }
+.ws-lib-card .ws-row > * { flex: 1; }
+.ws-file-name { min-width: 0; overflow-wrap: anywhere; }
+.ws-preview-box audio, .ws-preview-box video { width: 100%; }
+.ws-legacy-links a { display: inline-flex; align-items: center; padding: 0 10px; }
+.ws-inspector-panel { display: flex; flex-direction: column; gap: 14px; }
+.ws-insp-title { margin: 4px 0 12px; font-size: 1.15rem; overflow-wrap: anywhere; }
+.ws-status-toast { overflow-wrap: anywhere; }

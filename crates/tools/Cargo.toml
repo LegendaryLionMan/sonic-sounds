@@ -1,0 +1,25 @@
+[package]
+name = "sonic-tools"
+description = "Build, checks, browser tests, packages and releases of Sonic Sounds"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+base64.workspace = true
+clap.workspace = true
+regex.workspace = true
+semver.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sonic-core = { path = "../core" }
+tempfile.workspace = true
+time.workspace = true
+tungstenite = "0.30"
+ureq = { version = "3", features = ["json"] }
+walkdir.workspace = true
+wasm-bindgen-cli-support.workspace = true

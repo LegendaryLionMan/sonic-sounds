@@ -38,6 +38,11 @@ impl State {
     }
 }
 
+/// Scripts and WebAssembly come only from this daemon. Pages load their fonts from Google Fonts.
+const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; \
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; \
+    img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
 async fn harden(request: Request, next: Next) -> Response {
     let mut response = next.run(request).await;
     if response.status() == StatusCode::METHOD_NOT_ALLOWED {
@@ -49,6 +54,7 @@ async fn harden(request: Request, next: Next) -> Response {
     }
     set(&mut response, header::X_CONTENT_TYPE_OPTIONS, "nosniff");
     set(&mut response, header::REFERRER_POLICY, "same-origin");
+    set(&mut response, header::CONTENT_SECURITY_POLICY, POLICY);
     set(&mut response, header::X_FRAME_OPTIONS, "DENY");
     set(&mut response, header::SERVER, "sonic-sounds");
     response

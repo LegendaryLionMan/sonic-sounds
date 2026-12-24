@@ -4,14 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sonic-sounds · workspace</title>
+<script src="/site/boot.js"></script>
+<link rel="modulepreload" href="/site/wasm/sonic_web.js">
+<link rel="preload" href="/site/wasm/sonic_web_bg.wasm" as="fetch" type="application/wasm" crossorigin>
 <meta name="description" content="Unified 3-pane AI album production workspace: Studio, Suno-inspired Create deck, Library, and 12-folder Album Vault.">
+<meta property="og:title" content="sonic-sounds · workspace">
+<meta property="og:description" content="Unified 3-pane AI album production workspace: Studio, Suno-inspired Create deck, Library, and 12-folder Album Vault.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="http://127.0.0.1:8765/site/workspace.html">
+<link rel="canonical" href="http://127.0.0.1:8765/site/workspace.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Bebas+Neue&family=Caveat:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site/themes.css">
 <link rel="stylesheet" href="/site/header-player.css">
+<link rel="stylesheet" href="/site/common.css">
 <link rel="stylesheet" href="/site/workspace.css">
 </head>
-<body>
+<body data-page="workspace">
 
 <div class="ws-shell" id="ws-shell">
   <!-- LEFT RAIL: Navigation, Album Switcher, Theme & mmx Readiness -->
@@ -94,7 +103,7 @@
         <div class="ws-card-head">
           <h2 class="ws-card-title">12-Layer Production Pipeline</h2>
           <div style="display:flex;gap:8px;align-items:center;">
-            <span class="ws-status-toast" id="ws-pipeline-status">Click any layer to inspect folder or run build</span>
+            <span class="ws-status-toast" id="ws-pipeline-status" role="status">Click any layer to inspect folder or run build</span>
             <button type="button" class="ws-btn" id="btn-run-layer">Run Selected Layer</button>
           </div>
         </div>
@@ -117,7 +126,7 @@
       <div class="ws-card">
         <div class="ws-card-head">
           <h2 class="ws-card-title">Quick Create Album (2 Clicks)</h2>
-          <div class="ws-mode-tabs" role="tablist">
+          <div class="ws-mode-tabs" role="group" aria-label="Form">
             <button type="button" class="ws-tab-btn is-active" data-create-mode="simple">Simple Prompt</button>
             <button type="button" class="ws-tab-btn" data-create-mode="custom">Custom / Sonic DNA</button>
           </div>
@@ -139,8 +148,8 @@
           </div>
 
           <div class="ws-field is-full">
-            <label>Style Chips (click to compose Sonic DNA)</label>
-            <div class="ws-chips" id="ws-style-chips"></div>
+            <p class="ws-field-label" id="chips-label">Style Chips (click to compose Sonic DNA)</p>
+            <div class="ws-chips" id="ws-style-chips" role="group" aria-labelledby="chips-label"></div>
           </div>
 
           <div class="ws-field" data-custom-only>
@@ -158,8 +167,8 @@
           </div>
 
           <div class="ws-field is-full" style="flex-direction:row;align-items:center;justify-content:space-between;">
-            <span class="ws-status-toast" id="qc-status">Ready to scaffold DB + 12-folder Maren Sol vault.</span>
-            <button type="submit" class="ws-btn ws-btn-primary">Create Album + Open Vault</button>
+            <span class="ws-status-toast" id="qc-status" role="status">Ready to scaffold DB + 12-folder Maren Sol vault.</span>
+            <button type="submit" class="ws-btn ws-btn-primary" id="qc-submit">Create Album + Open Vault</button>
           </div>
         </form>
       </div>
@@ -167,7 +176,7 @@
       <div class="ws-card">
         <div class="ws-card-head">
           <h2 class="ws-card-title">MiniMax mmx Multimodality Workbench</h2>
-          <span class="ws-muted">Unified via src/sonic_sounds/mmx.py</span>
+          <span class="ws-muted">Unified via crates/core/src/mmx.rs</span>
         </div>
         <div class="ws-mmx-grid" id="ws-mmx-grid"></div>
       </div>
@@ -179,8 +188,8 @@
         <div class="ws-card-head">
           <h2 class="ws-card-title">Album Library</h2>
           <div style="display:flex;gap:8px;align-items:center;">
-            <input class="ws-input" id="lib-search" type="search" placeholder="Filter by title or DNA..." style="width:210px;">
-            <select class="ws-select" id="lib-status-filter" style="width:130px;">
+            <input class="ws-input" id="lib-search" type="search" aria-label="Filter albums" placeholder="Filter by title or DNA..." style="width:210px;">
+            <select class="ws-select" id="lib-status-filter" aria-label="Status" style="width:130px;">
               <option value="all">All statuses</option>
               <option value="active">Active</option>
               <option value="completed">Completed</option>
@@ -230,10 +239,10 @@
     </div>
 
     <!-- TRACK & LYRICS TAB -->
-    <div id="inspector-track" style="display:flex;flex-direction:column;gap:12px;">
+    <div id="inspector-track" class="ws-inspector-panel">
       <div>
         <div class="ws-hero-eyebrow" id="insp-track-meta">Select any track in Studio</div>
-        <h3 style="margin:3px 0 8px;font-size:1.1rem;" id="insp-track-title">—</h3>
+        <h2 class="ws-insp-title" id="insp-track-title">—</h2>
         <div class="ws-waveform" id="ws-waveform" aria-hidden="true"></div>
       </div>
 
@@ -260,12 +269,12 @@
         </div>
       </div>
 
-      <textarea class="ws-lyrics-editor" id="ws-lyrics-editor" placeholder="Select a track to view or write Markdown / synced LRC lyrics..."></textarea>
-      <div class="ws-status-toast" id="ws-lyrics-status"></div>
+      <textarea class="ws-lyrics-editor" id="ws-lyrics-editor" aria-label="Lyrics" placeholder="Select a track to view or write Markdown / synced LRC lyrics..."></textarea>
+      <div class="ws-status-toast" id="ws-lyrics-status" role="status"></div>
     </div>
 
     <!-- ACTIVITY TAB -->
-    <div id="inspector-activity" style="display:none;flex-direction:column;gap:12px;">
+    <div id="inspector-activity" class="ws-inspector-panel" hidden>
       <div>
         <p class="ws-section-label">Locked Decisions</p>
         <div class="ws-feed" id="ws-decisions-feed"><span class="ws-muted">None loaded.</span></div>
@@ -278,8 +287,5 @@
   </aside>
 </div>
 
-<script src="/site/themes.js"></script>
-<script src="/site/header-player.js"></script>
-<script src="/site/workspace.js" defer></script>
 </body>
 </html>

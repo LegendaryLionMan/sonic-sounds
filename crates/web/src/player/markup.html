@@ -1,0 +1,79 @@
+<div class="hp-cassette">
+  <div class="hp-cassette-art">
+    <div class="hp-reels"><div class="hp-reel"></div><div class="hp-reel"></div></div>
+  </div>
+  <div class="hp-meta">
+    <p class="hp-meta-eyebrow">/cassette · no album loaded</p>
+    <p class="hp-meta-title">—</p>
+    <p class="hp-meta-sub">—</p>
+  </div>
+</div>
+<div class="hp-transport" role="group" aria-label="Playback">
+  <button type="button" class="hp-btn hp-btn-seeksec" data-action="seek-back" aria-label="Back 15 seconds" title="−15 seconds">⟲</button>
+  <button type="button" class="hp-btn hp-btn-skip" data-action="prev" aria-label="Previous track" title="Previous track">⏮</button>
+  <button type="button" class="hp-btn hp-btn-play" data-action="play" aria-label="Play" title="Play">▷</button>
+  <button type="button" class="hp-btn hp-btn-skip" data-action="next" aria-label="Next track" title="Next track">⏭</button>
+  <button type="button" class="hp-btn hp-btn-seeksec" data-action="seek-fwd" aria-label="Forward 15 seconds" title="+15 seconds">⟳</button>
+  <button type="button" class="hp-btn hp-btn-mode" data-action="repeat" aria-label="Repeat: off" title="Repeat: off">↻</button>
+  <button type="button" class="hp-btn hp-btn-mode" data-action="shuffle" aria-label="Shuffle: off" title="Shuffle: off">🔀</button>
+</div>
+<div class="hp-progress">
+  <span class="hp-time" data-role="cur">0:00</span>
+  <div class="hp-seek" data-role="seek" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00">
+    <div class="hp-seek-track">
+      <div class="hp-seek-fill"></div>
+      <div class="hp-seek-hover" data-role="seek-hover"></div>
+    </div>
+    <div class="hp-seek-tooltip" data-role="seek-tooltip" aria-hidden="true">0:00</div>
+  </div>
+  <span class="hp-time" data-role="dur">0:00</span>
+</div>
+<div class="hp-right">
+  <div class="hp-vol-wrap">
+    <button type="button" class="hp-btn-mute" data-action="mute" aria-label="Mute" title="Mute">🔊</button>
+    <input type="range" class="hp-vol" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
+  </div>
+  <div class="hp-side">
+    <button type="button" class="hp-btn-mini hp-btn-sleep" data-action="sleep" aria-label="Sleep timer (off)" title="Sleep timer (off)">⏱</button>
+    <button type="button" class="hp-list-btn" data-action="toggle-list" aria-label="Tracks" aria-expanded="false">▤ <span>tracks</span></button>
+  </div>
+</div>
+<div class="hp-keys-panel" role="dialog" aria-label="Keyboard shortcuts">
+  <div class="hp-keys-head">
+    <span>Keyboard shortcuts</span>
+    <button type="button" class="hp-btn-mini" data-action="close-keys" aria-label="Close" title="Close">✕</button>
+  </div>
+  <div class="hp-keys-body">
+    <dl>
+      <dt><kbd>Space</kbd></dt><dd>Play / Pause</dd>
+      <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Previous / Next track</dd>
+      <dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>Skip ±15 seconds</dd>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Volume ±5%</dd>
+      <dt><kbd>M</kbd></dt><dd>Mute / Unmute</dd>
+      <dt><kbd>R</kbd></dt><dd>Repeat: off → all → one</dd>
+      <dt><kbd>S</kbd></dt><dd>Shuffle</dd>
+      <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>A/B loop start / end, <kbd>]</kbd> again clears it</dd>
+      <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Speed (0.5× → 2×)</dd>
+      <dt><kbd>I</kbd></dt><dd>Elapsed / Remaining time</dd>
+      <dt><kbd>L</kbd></dt><dd>Lyrics panel</dd>
+      <dt><kbd>T</kbd></dt><dd>Tracklist panel</dd>
+      <dt><kbd>?</kbd></dt><dd>This panel</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close any panel</dd>
+    </dl>
+    <p class="hp-keys-hint">Tip: most controls are also clickable with the mouse.</p>
+  </div>
+</div>
+<div class="hp-lyrics-panel" role="dialog" aria-label="Lyrics">
+  <div class="hp-lyrics-head">
+    <span data-role="lyrics-track-name">—</span>
+    <button type="button" class="hp-btn-mini" data-action="close-lyrics" aria-label="Close lyrics" title="Close lyrics">✕</button>
+  </div>
+  <div class="hp-lyrics-body" data-role="lyrics-body"></div>
+</div>
+<div class="hp-tracklist-panel">
+  <div class="hp-tracklist-head">
+    <p data-role="album-title">—</p>
+    <span data-role="track-count">0 tracks</span>
+  </div>
+  <ol class="hp-tracklist" data-role="tracklist"></ol>
+</div>

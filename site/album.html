@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sonic-sounds · album</title>
+<script src="/site/boot.js"></script>
+<link rel="modulepreload" href="/site/wasm/sonic_web.js">
+<link rel="preload" href="/site/wasm/sonic_web_bg.wasm" as="fetch" type="application/wasm" crossorigin>
 <meta name="description" content="An individual album page. Tracklist, cover art, ISRC codes, credits.">
 <meta property="og:title" content="sonic-sounds · album">
 <meta property="og:description" content="An individual album page. Tracklist, cover art, ISRC codes, credits.">
@@ -23,6 +26,7 @@
 <link rel="stylesheet" href="/site/decisions.css">
 <link rel="stylesheet" href="/site/modals.css">
 <link rel="stylesheet" href="/site/header-player.css">
+<link rel="stylesheet" href="/site/common.css">
 <style>
 /* album.html — dedicated full album view (replaces drawer) */
 .album-hero {
@@ -117,7 +121,7 @@
  grid-template-columns: 36px 1fr auto auto auto;
  gap: 18px;
  align-items: center;
- padding: 14px 18px;
+ padding: 5px 18px;
  border-radius: 10px;
  background: rgba(255,255,255,.02);
  border: 1px solid var(--rule);
@@ -129,7 +133,8 @@
 .track-row-full .t-mood { font-family: var(--mono); font-size: 11px; color: var(--ink-muted); }
 .track-row-full .t-duration { font-family: var(--mono); font-size: 12px; color: var(--ink); }
 .track-row-full .t-play { background: var(--accent); color: var(--accent-fg); border: 0; padding: 6px 14px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; }
-.track-row-full .t-play:hover { filter: brightness(1.1); }
+.track-row-full .t-play:disabled { background: var(--surface-raised); color: var(--ink-muted); cursor: not-allowed; }
+.track-row-full .t-play:hover:not(:disabled) { filter: brightness(1.1); }
 .track-row-full .t-play[data-playing="true"] { background: var(--accent-2, var(--accent)); }
 
 /* Narrow widths — stack to TWO ROWS so nothing collapses to 0 width.
@@ -235,7 +240,7 @@
   text-transform: uppercase;
   letter-spacing: .12em;
   padding: 3px 7px;
-  background: rgba(0,0,0,0.7);
+  background: var(--bg);
   color: var(--accent);
   border-radius: 999px;
 }
@@ -299,10 +304,10 @@
 .asset-lightbox .lb-meta a:hover { color: var(--accent-2); }
 .asset-lightbox .lb-close {
   position: fixed;
-  top: 18px;
+  top: calc(var(--hp-h) + 12px);
   right: 24px;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 999px;
   background: rgba(0,0,0,0.6);
   border: 1px solid var(--rule);
@@ -373,7 +378,7 @@
 .back-link:hover { color: var(--ink); background: rgba(255,255,255,.04); }
 </style>
 </head>
-<body>
+<body data-page="album">
 <div class="wrap">
 
   <nav class="topbar">
@@ -431,7 +436,6 @@
 
 </div>
 
-<audio id="audio-el" preload="none" hidden></audio>
 
 <!-- Asset lightbox (hidden by default). Populated by clicking a
      tile in #asset-list. Closes on Esc / backdrop / X button. -->
@@ -442,265 +446,5 @@
   <div class="lb-meta"></div>
 </div>
 
-<script>
-/* album.html — dedicated full album page. Replaces drawer.
- * URL: /site/album.html?id=<album-id>
- * Shows: cover, headline, meta grid, full track list (playable), sessions, sonic DNA, assets.
- */
-(() => {
-  const $ = (s) => document.querySelector(s);
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmtDuration = (sec) => {
-    if (!sec && sec !== 0) return '';
-    const m = Math.floor(sec / 60), s = sec % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
-  };
-
-  const params = new URLSearchParams(location.search);
-  const albumId = params.get('id');
-  if (!albumId) {
-    $('#album-title').textContent = 'no album id';
-    $('#album-eyebrow').textContent = '/error · missing ?id=';
-    return;
-  }
-  $('#crumb-id').textContent = albumId;
-  document.title = `sonic-sounds · ${albumId}`;
-
-  $('#back-btn').addEventListener('click', () => {
-    if (history.length > 1) history.back(); else location.href = '/site/albums.html';
-  });
-
-  async function api(path) {
-    const r = await fetch(path);
-    if (!r.ok) throw new Error(`${path} → ${r.status}`);
-    return r.json();
-  }
-
-  async function load() {
-    let album, tracks, sessions;
-    try {
-      [album, tracks, sessions] = await Promise.all([
-        api(`/api/albums/${encodeURIComponent(albumId)}`),
-        api(`/api/albums/${encodeURIComponent(albumId)}/tracks`),
-        api(`/api/sessions?album_id=${encodeURIComponent(albumId)}`),
-      ]);
-    } catch (e) {
-      $('#album-title').textContent = 'failed to load';
-      $('#album-eyebrow').textContent = '/error · ' + e.message;
-      return;
-    }
-
-    // Eyebrow + headline
-    $('#album-eyebrow').textContent = `/album · ${esc(album.id)}`;
-    $('#album-title').textContent = album.title || album.id;
-    $('#album-lede').textContent = `by ${album.primary_artist_id} · ${album.runtime_min ?? '?'} min · ${album.status}`;
-
-    // Cover
-    const coverEl = $('#album-cover-large');
-    if (album.cover_path) {
-      coverEl.innerHTML = `<img src="/api/albums/${encodeURIComponent(album.id)}/cover" alt="${esc(album.title)}" onerror="this.parentElement.innerHTML='<div class=album-cover-placeholder>${esc((album.title||'').charAt(0)||'·')}</div>'">`;
-    } else {
-      coverEl.innerHTML = `<div class="album-cover-placeholder">${esc((album.title||'').charAt(0)||'·')}</div>`;
-    }
-
-    // Meta grid
-    const meta = [
-      ['artist', album.primary_artist_id],
-      ['release', album.release_date || '—'],
-      ['runtime', album.runtime_min ? album.runtime_min + ' min' : '—'],
-      ['status', album.status],
-      ['isrc', album.isrc || '—'],
-      ['tracks', album.track_count ?? tracks.length],
-      ['sessions', sessions.length],
-      ['created', album.created_at || '—'],
-    ];
-    $('#album-meta-grid').innerHTML = meta.map(([k, v]) => `
-      <div class="album-meta-cell">
-        <span class="mk">${esc(k)}</span>
-        <span class="mv">${esc(v)}</span>
-      </div>`).join('');
-
-    // Tracks
-    $('#tracks-count').textContent = tracks.length;
-    const trackList = $('#track-list');
-    if (!tracks.length) {
-      trackList.innerHTML = `<div class="empty-note">no tracks yet for this album</div>`;
-    } else {
-      tracks.sort((a, b) => (a.track_num || 0) - (b.track_num || 0));
-      trackList.innerHTML = tracks.map((t) => `
-        <div class="track-row-full" data-track-id="${esc(t.id)}" data-mp3="${esc(t.mp3_path||'')}">
-          <span class="t-num">${String(t.track_num ?? '·').padStart(2, '0')}</span>
-          <span class="t-title">${esc(t.title)}</span>
-          <span class="t-mood">${esc(t.mood || '')}</span>
-          <span class="t-duration">${fmtDuration(t.duration_sec)}</span>
-          <button class="t-play" data-action="play">▷ play</button>
-        </div>`).join('');
-
-      // Wire play buttons
-      const audio = $('#audio-el');
-      trackList.addEventListener('click', async (e) => {
-        const btn = e.target.closest('.t-play');
-        if (!btn) return;
-        const row = btn.closest('.track-row-full');
-        const mp3 = row.dataset.mp3;
-        if (!mp3) { alert('no mp3 path for this track'); return; }
-        // visual flip
-        trackList.querySelectorAll('.t-play[data-playing="true"]').forEach(b => {
-          b.dataset.playing = 'false'; b.textContent = '▷ play';
-        });
-        btn.dataset.playing = 'true'; btn.textContent = '⏸ pause';
-        // play
-        if (audio.src.endsWith(mp3) && !audio.paused) {
-          audio.pause();
-          btn.dataset.playing = 'false'; btn.textContent = '▷ play';
-        } else {
-          audio.src = `/api/audio/${encodeURIComponent(t.id)}`;
-          audio.hidden = false;
-          try { await audio.play(); } catch (err) { alert('play failed: ' + err.message); }
-        }
-      });
-    }
-
-    // Sessions
-    $('#sessions-count').textContent = sessions.length;
-    const sList = $('#session-list');
-    if (!sessions.length) {
-      sList.innerHTML = `<div class="empty-note">no sessions yet for this album</div>`;
-    } else {
-      sList.innerHTML = sessions.map((s) => `
-        <div class="session-row" data-session-id="${esc(s.id)}">
-          <span class="s-id">${esc(s.id.slice(0, 8))}</span>
-          <span>created ${esc((s.created_at||'').slice(0,16))}</span>
-          <span>${esc(s.status)}</span>
-          <button class="btn-ghost" data-action="open-studio" data-id="${esc(s.id)}">open studio ↗</button>
-        </div>`).join('');
-      sList.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-action="open-studio"]');
-        if (btn) window.open(`/site/studio.html?session=${encodeURIComponent(btn.dataset.id)}`, '_blank');
-      });
-    }
-
-    // Sonic DNA — server may return as object OR stringified JSON
-    let dna = album.m09_sonic_dna || {};
-    if (typeof dna === 'string') {
-      try { dna = JSON.parse(dna) || {}; } catch (e) { dna = {}; }
-    }
-    const dnaCells = [
-      ['genre', dna.genre],
-      ['vocals', dna.vocals],
-      ['mood', dna.mood],
-      ['instruments', dna.instruments],
-      ['references', dna.references],
-      ['tempo', dna.tempoProfile],
-    ].filter(([_, v]) => v);
-    $('#sonic-dna').innerHTML = dnaCells.length ? dnaCells.map(([k, v]) => `
-      <div class="dna-cell">
-        <span class="mk">${esc(k)}</span>
-        <span class="mv">${esc(v)}</span>
-      </div>`).join('') : `<div class="empty-note">no sonic DNA on file</div>`;
-
-    // Assets — /api/albums/<id>/assets is the canonical sub-resource route
-    try {
-      const assets = await api(`/api/albums/${encodeURIComponent(albumId)}/assets`);
-      const arr = Array.isArray(assets) ? assets : [];
-      $('#assets-count').textContent = arr.length || 0;
-      $('#asset-list').innerHTML = arr.length ? arr.map((a) => {
-        const kind = (a.kind || a.asset_kind || 'asset').toLowerCase();
-        const mime = (a.mime || '').toLowerCase();
-        const isVideo = kind === 'video' || mime.startsWith('video/');
-        const id = esc(a.id);
-        const path = esc(a.path || '');
-        const label = esc(a.path ? a.path.split('/').pop() : a.id);
-        // Use the streaming endpoint so the browser can fetch the
-        // file even though the static handler doesn't serve from
-        // /cover-art/, /merch/, etc.
-        const src = `/api/assets/${encodeURIComponent(id)}`;
-        const thumb = isVideo
-          ? `<div class="thumb video" aria-hidden="true">▶</div>`
-          : `<img class="thumb" src="${src}" alt="" loading="lazy">`;
-        return `<button type="button" class="asset-tile"
-                       data-asset-id="${id}" data-asset-kind="${esc(kind)}"
-                       data-asset-mime="${esc(mime)}" data-asset-path="${path}"
-                       aria-label="Preview ${label}">
-          ${thumb}
-          <span class="badge">${esc(kind)}</span>
-          <span class="label" title="${path}">${label}</span>
-        </button>`;
-      }).join('') : `<div class="empty-note">no assets yet</div>`;
-    } catch (e) {
-      $('#assets-count').textContent = '?';
-      $('#asset-list').innerHTML = `<div class="empty-note">asset lookup unavailable</div>`;
-    }
-
-    // Asset tile click → open lightbox. Delegated on the gallery so
-    // dynamically-rendered tiles work.
-    const lightbox = document.getElementById('asset-lightbox');
-    const lbStage = lightbox?.querySelector('.lb-stage');
-    const lbMeta = lightbox?.querySelector('.lb-meta');
-    const lbClose = lightbox?.querySelector('.lb-close');
-    $('#asset-list').addEventListener('click', (ev) => {
-      const tile = ev.target.closest('.asset-tile');
-      if (!tile || !lightbox) return;
-      const id = tile.dataset.assetId;
-      const kind = tile.dataset.assetKind;
-      const path = tile.dataset.assetPath;
-      const mime = tile.dataset.assetMime;
-      const src = `/api/assets/${encodeURIComponent(id)}`;
-      const isVideo = kind === 'video' || mime.startsWith('video/');
-      lbStage.innerHTML = isVideo
-        ? `<video src="${src}" controls autoplay></video>`
-        : `<img src="${src}" alt="">`;
-      lbMeta.innerHTML =
-        `<span><span class="a-kind">${esc(kind)}</span> ` +
-        `<span class="a-name">${esc(path || id)}</span></span>` +
-        `<a href="${esc(src)}" download>Download</a>`;
-      lightbox.classList.add('is-open');
-      lightbox.setAttribute('aria-hidden', 'false');
-    });
-    lbClose?.addEventListener('click', () => closeLightbox());
-    lightbox?.addEventListener('click', (ev) => {
-      if (ev.target === lightbox) closeLightbox();  // backdrop click
-    });
-    document.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Escape' && lightbox?.classList.contains('is-open')) {
-        closeLightbox();
-        ev.stopPropagation();
-      }
-    });
-    function closeLightbox() {
-      if (!lightbox) return;
-      lightbox.classList.remove('is-open');
-      lightbox.setAttribute('aria-hidden', 'true');
-      lbStage.innerHTML = '';  // stop any playing video
-    }
-
-    // Open-session button
-    $('#open-session-btn').addEventListener('click', async () => {
-      try {
-        const s = await api('/api/sessions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ album_id: albumId }),
-        });
-        if (s && s.id) {
-          // Open studio in new tab
-          window.open(`/site/studio.html?session=${encodeURIComponent(s.id)}`, '_blank');
-        }
-        await load();  // refresh session list
-      } catch (e) {
-        alert('start session failed: ' + e.message);
-      }
-    });
-
-    // Footer
-    $('#daemon-host').textContent = location.host;
-    $('#foot-meta-text').textContent = `${tracks.length} tracks · ${sessions.length} sessions · ${album.status}`;
-  }
-
-  load();
-})();
-</script>
-<script src="/site/themes.js" defer></script>
-<script src="/site/header-player.js"></script>
 </body>
 </html>
