@@ -68,7 +68,7 @@ jobs:
           retention-days: 7
 
   clean-system:
-    name: package on a clean system
+    name: package on a system without Python or Rust
     needs: rust
     runs-on: ubuntu-latest
     container: debian:testing-slim
