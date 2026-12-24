@@ -204,8 +204,11 @@ pub fn themes(lab: &Lab, report: &mut Report) -> Result<()> {
             browser.size(width, 844)?;
             let mut places = Vec::new();
             for text in ["…", "12 ALBUMS · 120 TRACKS"] {
+                // The sessions of the studio arrive late too.
                 browser.eval(&format!(
-                    "document.querySelector('.topbar .pill > :last-child').textContent = '{text}'"
+                    "document.querySelector('.topbar .pill > :last-child').textContent = '{text}';
+                    document.querySelectorAll('.topbar .picker').forEach(picker =>
+                        picker.replaceChildren(new Option('{text} · {text}')))"
                 ))?;
                 places.push(browser.eval(place)?);
             }

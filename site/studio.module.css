@@ -41,7 +41,7 @@ body{display:flex;flex-direction:column;min-height:100vh}
 .status-done .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
 .status-blocked{background:rgba(232,58,58,.12);border-color:rgba(232,58,58,.3);color:var(--red)}
 .status-blocked .dot{background:var(--red)}
-.picker{background:rgba(255,255,255,.04);border:1px solid var(--rule);border-radius:8px;padding:8px 14px;color:var(--ink);font-family:var(--mono);font-size:12px;letter-spacing:.04em;cursor:pointer;min-width:200px}
+.picker{background:rgba(255,255,255,.04);border:1px solid var(--rule);border-radius:8px;padding:8px 14px;color:var(--ink);font-family:var(--mono);font-size:12px;letter-spacing:.04em;cursor:pointer;flex:0 0 244px;width:244px;text-overflow:ellipsis}
 .picker:focus{outline:none;border-color:var(--yellow)}
 
 /* --- studio shell: sidebar + content --- */
