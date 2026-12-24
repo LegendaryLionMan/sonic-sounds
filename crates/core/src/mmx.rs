@@ -534,7 +534,12 @@ impl Client {
 }
 
 fn download(url: &str, body: &Value, timeout: Duration, dir: &Path) -> Result<PathBuf> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(timeout)).build().into();
+    let mut config = ureq::Agent::config_builder().timeout_global(Some(timeout));
+    let host = url.parse::<ureq::http::Uri>()?.host().unwrap_or_default().to_owned();
+    if matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]") {
+        config = config.proxy(None);
+    }
+    let agent: ureq::Agent = config.build().into();
     let mut response = agent.post(url).header("Content-Type", "application/json").send(body.to_string())?;
     let partial = dir.join(format!("track-{}.part", uuid::Uuid::new_v4().simple()));
     let mut file = std::fs::File::create(&partial)?;

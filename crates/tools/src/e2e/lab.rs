@@ -16,6 +16,7 @@ pub const FIRST_TRACK_SECONDS: u32 = 90;
 pub struct Lab {
     _temp: tempfile::TempDir,
     pub data: PathBuf,
+    /// Folder with the `site/` that the daemon must serve.
     pub root: PathBuf,
     pub port: u16,
     pub start_ms: f64,
@@ -76,6 +77,9 @@ impl Lab {
             std::net::TcpStream::connect(("127.0.0.1", port)).is_err(),
             "port {port} is in use by another program"
         );
+        // A program unpacked from an archive serves the files next to it.
+        let beside = binary.parent().filter(|folder| folder.join("site").is_dir());
+        let root = beside.unwrap_or(root).to_owned();
         let temp = tempfile::tempdir()?;
         // Spaces and accents on purpose.
         let data = temp.path().canonicalize()?.join("estúdio de testes");
@@ -109,7 +113,7 @@ impl Lab {
         ensure!(command(&["seed"]).status()?.success(), "the test data could not be created");
         let begin = Instant::now();
         let daemon = command(&["serve", "--port", &port.to_string()]).stderr(Stdio::null()).spawn()?;
-        let mut lab = Self { _temp: temp, data, root: root.to_owned(), port, start_ms: 0.0, daemon };
+        let mut lab = Self { _temp: temp, data, root, port, start_ms: 0.0, daemon };
         while !lab.get("/api/health").is_ok_and(|answer| answer.status == 200) {
             ensure!(lab.daemon.try_wait()?.is_none(), "the daemon stopped: {}", lab.log());
             ensure!(begin.elapsed() < Duration::from_secs(20), "the daemon is not ready: {}", lab.log());
@@ -121,6 +125,13 @@ impl Lab {
 
     pub fn log(&self) -> String {
         std::fs::read_to_string(self.data.join("daemon.log")).unwrap_or_default()
+    }
+
+    /// Memory in use by the daemon in MB, on systems with /proc.
+    pub fn memory(&self) -> Option<f64> {
+        let status = std::fs::read_to_string(format!("/proc/{}/status", self.daemon.id())).ok()?;
+        let line = status.lines().find_map(|line| line.strip_prefix("VmRSS:"))?;
+        Some(line.split_whitespace().next()?.parse::<f64>().ok()? / 1024.0)
     }
 
     pub fn url(&self, page: &str) -> String {

@@ -50,8 +50,9 @@ impl Drop for Process {
 
 pub struct Browser {
     socket: WebSocket<MaybeTlsStream<TcpStream>>,
-    process: Process,
-    _profile: tempfile::TempDir,
+    /// Nothing when the window belongs to the person at the computer.
+    process: Option<Process>,
+    _profile: Option<tempfile::TempDir>,
     counter: u64,
     loaded: bool,
     /// Addresses outside this computer that a page asked for. All were refused.
@@ -67,7 +68,7 @@ impl Browser {
         let profile = tempfile::tempdir()?;
         let mut command = Command::new(find()?);
         command
-            .args(["--headless=new", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check"])
+            .args(["--hide-scrollbars", "--no-first-run", "--no-default-browser-check"])
             .args(["--disable-background-networking", "--disable-component-update", "--disable-sync"])
             .args(["--disable-default-apps", "--no-proxy-server", "--disable-dev-shm-usage", "--mute-audio"])
             .args(["--remote-debugging-port=0", "about:blank"])
@@ -75,6 +76,9 @@ impl Browser {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
+        if std::env::var_os("SONIC_SOUNDS_HEADED").is_none() {
+            command.arg("--headless=new");
+        }
         // Chromium refuses its sandbox for root, which is what containers run as.
         if std::env::var_os("SONIC_SOUNDS_CHROME_NO_SANDBOX").is_some() || running_as_root() {
             command.arg("--no-sandbox");
@@ -92,6 +96,21 @@ impl Browser {
             ensure!(Instant::now() < deadline, "the browser did not open DevTools");
             std::thread::sleep(Duration::from_millis(20));
         };
+        let mut browser = Self::connect(port)?;
+        browser.process = Some(process);
+        browser._profile = Some(profile);
+        browser.size(width, height)?;
+        browser.media(json!([{"name": "prefers-reduced-motion", "value": "reduce"}]), "")?;
+        browser.call(
+            "Fetch.enable",
+            json!({"patterns": [{"urlPattern": "http://*"}, {"urlPattern": "https://*"}]}),
+        )?;
+        Ok(browser)
+    }
+
+    /// Uses the first tab of a browser that already listens on this port.
+    pub fn connect(port: u16) -> Result<Self> {
+        let deadline = Instant::now() + TIMEOUT;
         // The control port can be ready before the first tab.
         let address = loop {
             let tabs: Value = crate::http::agent()
@@ -113,8 +132,8 @@ impl Browser {
         }
         let mut browser = Self {
             socket,
-            process,
-            _profile: profile,
+            process: None,
+            _profile: None,
             counter: 0,
             loaded: false,
             refused: Vec::new(),
@@ -124,17 +143,16 @@ impl Browser {
         for domain in ["Page", "Runtime", "Log"] {
             browser.call(&format!("{domain}.enable"), json!({}))?;
         }
-        browser.size(width, height)?;
-        browser.media(json!([{"name": "prefers-reduced-motion", "value": "reduce"}]), "")?;
-        browser.call(
-            "Fetch.enable",
-            json!({"patterns": [{"urlPattern": "http://*"}, {"urlPattern": "https://*"}]}),
-        )?;
         Ok(browser)
     }
 
     pub fn size(&mut self, width: u32, height: u32) -> Result<()> {
-        let size = json!({"width": width, "height": height, "deviceScaleFactor": 1, "mobile": false});
+        self.scaled_size(width, height, 1)
+    }
+
+    /// `scale` is the number of image pixels per CSS pixel.
+    pub fn scaled_size(&mut self, width: u32, height: u32, scale: u32) -> Result<()> {
+        let size = json!({"width": width, "height": height, "deviceScaleFactor": scale, "mobile": false});
         self.call("Emulation.setDeviceMetricsOverride", size).map(drop)
     }
 
@@ -357,16 +375,18 @@ impl Browser {
 
 impl Drop for Browser {
     fn drop(&mut self) {
-        let _ = self.send("Browser.close", json!({}));
+        let Some(process) = &mut self.process else { return };
+        let close = json!({"id": 0, "method": "Browser.close"}).to_string();
+        let _ = self.socket.send(Message::Text(close.into()));
         let deadline = Instant::now() + Duration::from_secs(2);
-        while Instant::now() < deadline && matches!(self.process.0.try_wait(), Ok(None)) {
+        while Instant::now() < deadline && matches!(process.0.try_wait(), Ok(None)) {
             std::thread::sleep(Duration::from_millis(20));
         }
     }
 }
 
 fn local(url: &str) -> bool {
-    ["http://127.0.0.1:", "data:", "blob:", "about:"].iter().any(|start| url.starts_with(start))
+    ["http://127.0.0.1:", "data:", "blob:", "about:", "file:"].iter().any(|start| url.starts_with(start))
 }
 
 #[cfg(unix)]

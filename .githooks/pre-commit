@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Quick checks before a commit. Turn them on once with: git config core.hooksPath .githooks
+set -eo pipefail
+cargo fmt --all -- --check
+cargo run --quiet --locked -p sonic-tools -- css
+cargo run --quiet --locked -p sonic-tools -- security --offline --fail-on high
+git diff --cached --name-only -z --diff-filter=AM | while IFS= read -r -d '' file; do
+  size=$(git cat-file -s ":$file")
+  if [ "$size" -gt 5242880 ]; then
+    echo "$file has $((size / 1048576)) MB. The limit is 5 MB." >&2
+    exit 1
+  fi
+done

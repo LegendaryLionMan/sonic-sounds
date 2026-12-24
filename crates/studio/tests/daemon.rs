@@ -185,7 +185,8 @@ fn music_comes_from_the_configured_endpoint() {
     });
     let studio = Studio::seeded();
     let mut command = studio.command(&["serve", "--port", "0"]);
-    command.env("SONIC_SOUNDS_MUSIC_API_URL", url);
+    // A server on this computer is reached directly, whatever proxy the system uses.
+    command.env("SONIC_SOUNDS_MUSIC_API_URL", url).env("HTTPS_PROXY", "http://127.0.0.1:9");
     let daemon = studio.start_with(command);
     let body = json!({"album_id": "half-light-hours", "layer_id": "05_instrumental", "prompt": "olá", "duration_sec": 30});
     let response = daemon.json("POST", "/api/build/invoke", &body);

@@ -74,7 +74,7 @@ impl Normalizer {
     fn new(root: &str, port: u16) -> Self {
         let rules = [
             (r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "<uuid>"),
-            (r"20(2[6-9]|[3-9]\d)-(0[1-7]|1[0-2])-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?Z?", "<ts>"),
+            (r"20\d\d-\d\d-\d\d( \d\d:\d\d:\d\d(\.\d+)?|T\d\d:\d\d:\d\d(\.\d+)?Z)", "<ts>"),
             (r#""(elapsed_sec|mtime|idle_hours)":[\d.e+-]+"#, r#""$1":0"#),
             (r" in \d+\.\ds", " in 0.0s"),
         ];
@@ -89,9 +89,12 @@ impl Normalizer {
         for (name, id) in &self.saved {
             text = text.replace(id, &format!("<{name}>"));
         }
+        // Midnight is only in the constants of the example album, which must stay the same.
+        text = text.replace("T00:00:00Z", "T<midnight>");
         for (rule, with) in &self.rules {
             text = rule.replace_all(&text, *with).into_owned();
         }
+        text = text.replace("T<midnight>", "T00:00:00Z");
         if cfg!(windows) {
             text = text.replace("\\\\", "/");
         }

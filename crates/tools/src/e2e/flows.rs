@@ -336,6 +336,7 @@ pub fn offline(lab: &Lab, report: &mut Report) -> Result<()> {
     let mut browser = Browser::new(1440, 900)?;
     browser.open(&lab.url("workspace.html"))?;
     browser.until("document.querySelectorAll('.ws-track-row').length === 10")?;
+    browser.until("document.getElementById('ws-lyrics-editor').value !== ''")?;
     browser.call("Fetch.disable", json!({}))?;
     browser.call("Network.enable", json!({}))?;
     browser.call(

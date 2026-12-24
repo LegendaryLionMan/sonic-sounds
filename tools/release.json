@@ -2,13 +2,25 @@
   "branch": "master",
   "tag_prefix": "v",
   "version_file": {
-    "path": "src/sonic_sounds/__init__.py",
-    "pattern": "__version__ = \"{version}\""
+    "path": "Cargo.toml",
+    "pattern": "[workspace.package]\nversion = \"{version}\""
   },
   "files": [
     {
-      "path": "pyproject.toml",
-      "pattern": "version = \"{version}\""
+      "path": "Cargo.lock",
+      "pattern": "name = \"sonic-core\"\nversion = \"{version}\""
+    },
+    {
+      "path": "Cargo.lock",
+      "pattern": "name = \"sonic-sounds\"\nversion = \"{version}\""
+    },
+    {
+      "path": "Cargo.lock",
+      "pattern": "name = \"sonic-tools\"\nversion = \"{version}\""
+    },
+    {
+      "path": "Cargo.lock",
+      "pattern": "name = \"sonic-web\"\nversion = \"{version}\""
     },
     {
       "path": "site/workspace.html",
@@ -43,5 +55,12 @@
   "check_workflows": [
     "tests.yml"
   ],
-  "publish": []
+  "publish": [
+    {
+      "workflow": "release.yml",
+      "ref": "tag"
+    }
+  ],
+  "setup": "",
+  "verify": "cargo run --quiet --locked -p sonic-tools -- release check-current"
 }

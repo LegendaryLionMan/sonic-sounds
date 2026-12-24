@@ -23,5 +23,5 @@ tokio-util = { version = "0.7", features = ["io"] }
 
 [dev-dependencies]
 regex.workspace = true
-rusqlite = "0.40"
+rusqlite = "0.44"
 tempfile.workspace = true

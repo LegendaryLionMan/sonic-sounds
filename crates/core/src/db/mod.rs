@@ -84,7 +84,7 @@ pub fn text(value: impl Into<String>) -> Sql {
 /// Runs a query and returns each row as a JSON object with the column names.
 pub fn rows(conn: &Connection, query: &str, params: impl Params) -> Result<Vec<Row>> {
     let mut statement = conn.prepare(query).map_err(message)?;
-    let names: Vec<String> = statement.column_names().into_iter().map(str::to_owned).collect();
+    let names: Vec<String> = statement.column_names().map(str::to_owned).collect();
     let mut cursor = statement.query(params).map_err(message)?;
     let mut out = Vec::new();
     while let Some(row) = cursor.next().map_err(message)? {
