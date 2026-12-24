@@ -444,7 +444,12 @@ async fn load_vault() {
         return dom::set_text("ws-vault-summary", "No album selected.");
     }
     dom::set_text("ws-vault-summary", "Scanning canonical storage...");
-    match dom::get(&format!("/api/albums/{}/storage", encode(&album))).await {
+    let answer = dom::get(&format!("/api/albums/{}/storage", encode(&album))).await;
+    // Another album was chosen while this one was read.
+    if with(|page| page.album != album) {
+        return;
+    }
+    match answer {
         Ok(found) => {
             let size = bytes(found["total_bytes"].as_f64().unwrap_or(0.0));
             dom::set_text("ws-vault-summary", &format!("{} files · {size}", field(&found, "total_files")));

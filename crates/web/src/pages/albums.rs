@@ -84,7 +84,11 @@ fn album_cards(albums: &[Value]) -> String {
 }
 
 async fn refresh() {
+    let load = LOADS.with(dom::Loads::begin);
     let (sessions, albums) = (dom::get("/api/sessions").await, dom::get("/api/albums").await);
+    if LOADS.with(|loads| loads.is_old(load)) {
+        return;
+    }
     let (Ok(sessions), Ok(albums)) = (sessions, albums) else {
         return dom::set_text("status-text", "daemon offline");
     };
@@ -114,6 +118,7 @@ async fn change_session(id: String, action: String) {
 }
 
 thread_local! {
+    static LOADS: dom::Loads = dom::Loads::default();
     /// Control that opened the form, which gets the focus back.
     static OPENER: RefCell<Option<HtmlElement>> = const { RefCell::new(None) };
 }

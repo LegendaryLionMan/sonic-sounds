@@ -153,23 +153,48 @@ fn placement(button: [f64; 4], menu: [f64; 2], free: [f64; 3]) -> (f64, bool, f6
     (edge, above, if above { room_above } else { room_below }.max(160.0))
 }
 
-fn open(host: &HtmlElement, open: bool) {
-    if let (true, Some(menu)) = (open, dom::find::<HtmlElement>(host, ".theme-picker-menu")) {
-        let place = host.get_bounding_client_rect();
-        let size = |value: Result<wasm_bindgen::JsValue, _>| value.ok().and_then(|size| size.as_f64());
-        let window = dom::window();
-        let bar =
-            dom::all(".header-player").first().map_or(0.0, |bar| bar.get_bounding_client_rect().bottom());
-        let (left, above, room) = placement(
-            [place.left(), place.top(), place.width(), place.height()],
-            [menu.offset_width().into(), menu.scroll_height().into()],
-            [size(window.inner_width()).unwrap_or(0.0), bar, size(window.inner_height()).unwrap_or(0.0)],
-        );
-        dom::toggle(host, "opens-up", above);
-        dom::style(&menu, "left", &format!("{}px", left - place.left()));
-        dom::style(&menu, "max-height", &format!("{room}px"));
+fn window_size() -> [f64; 2] {
+    let size = |value: Result<wasm_bindgen::JsValue, _>| value.ok().and_then(|size| size.as_f64());
+    let window = dom::window();
+    [size(window.inner_width()).unwrap_or(0.0), size(window.inner_height()).unwrap_or(0.0)]
+}
+
+fn place(host: &HtmlElement) {
+    let Some(menu) = dom::find::<HtmlElement>(host, ".theme-picker-menu") else { return };
+    let place = host.get_bounding_client_rect();
+    let bar = dom::all(".header-player").first().map_or(0.0, |bar| bar.get_bounding_client_rect().bottom());
+    let [width, height] = window_size();
+    let (left, above, room) = placement(
+        [place.left(), place.top(), place.width(), place.height()],
+        [menu.offset_width().into(), menu.scroll_height().into()],
+        [width, bar, height],
+    );
+    dom::toggle(host, "opens-up", above);
+    dom::style(&menu, "left", &format!("{}px", left - place.left()));
+    dom::style(&menu, "max-height", &format!("{room}px"));
+}
+
+/// Places the open menu again when the window changes or late content moves the button.
+fn follow(host: HtmlElement, before: Option<([f64; 2], [f64; 2])>) {
+    if !host.class_list().contains("is-open") {
+        return;
     }
+    let (spot, window) = (host.get_bounding_client_rect(), dom::window());
+    // The place in the page: scrolling must not resize the menu under the pointer.
+    let scrolled = [window.scroll_x(), window.scroll_y()].map(Result::unwrap_or_default);
+    let now = ([(spot.left() + scrolled[0]).round(), (spot.top() + scrolled[1]).round()], window_size());
+    if before != Some(now) {
+        place(&host);
+    }
+    dom::next_frame(move || follow(host, Some(now)));
+}
+
+fn open(host: &HtmlElement, open: bool) {
+    let was_open = host.class_list().contains("is-open");
     dom::toggle(host, "is-open", open);
+    if open && !was_open {
+        follow(host.clone(), None);
+    }
     if let Some(button) = dom::find::<HtmlElement>(host, ".theme-picker-btn") {
         dom::set_attr(&button, "aria-expanded", &open.to_string());
     }
