@@ -87,3 +87,9 @@ albums/*/social/
 albums/*/spotify/
 albums/*/_master/
 !albums/*/.gitkeep
+
+# --- Rust ---
+/target/
+/site/wasm/
+# Synthetic database written by v0.5.4, used by the upgrade tests.
+!/crates/studio/tests/fixtures/v0_5_4.sqlite
