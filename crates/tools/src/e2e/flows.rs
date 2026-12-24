@@ -42,6 +42,20 @@ pub fn new_album(lab: &Lab, report: &mut Report) -> Result<()> {
     Ok(())
 }
 
+/// The next answer with this address waits, as on a slow computer. `window.held` tells how far it is.
+fn hold(address: &str) -> String {
+    format!(
+        "(() => {{ const real = window.fetch; window.held = 0;
+        window.fetch = async (...asked) => {{
+            const old = !window.held && String(asked[0].url ?? asked[0]).includes('{address}');
+            if (old) window.held = 1;
+            const answer = await real(...asked);
+            if (old) {{ await new Promise(go => setTimeout(go, 1500)); window.held = 2; }}
+            return answer; }};
+        window.dispatchEvent(new Event('focus')); }})()"
+    )
+}
+
 pub fn studio(lab: &Lab, report: &mut Report) -> Result<()> {
     lab.close_sessions()?;
     let id = lab.session(ALBUM)?;
@@ -78,6 +92,19 @@ pub fn studio(lab: &Lab, report: &mut Report) -> Result<()> {
         let stored = lab.get(&format!("/api/sessions/{id}"))?.json();
         report.equal(format!("{status} is stored"), stored["status"].clone(), json!(status));
     }
+
+    // An answer that was asked for before the pause arrives after it.
+    browser.eval(&hold("/decisions"))?;
+    browser.until("window.held === 1")?;
+    browser.click("#btn-pause")?;
+    browser.until("document.getElementById('status-text').textContent.trim() === 'paused'")?;
+    browser.until("window.held === 2")?;
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    report.equal("a late answer does not undo the pause", browser.text("#status-text")?, "paused".to_owned());
+    browser.reload()?;
+    browser.until("!document.getElementById('btn-resume').disabled")?;
+    browser.click("#btn-resume")?;
+    browser.until("document.getElementById('status-text').textContent.trim() === 'active'")?;
 
     browser.click(".pipe-cell[data-layer='6'] .pipe-invoke")?;
     browser.until("document.querySelector(\".pipe-cell[data-layer='6']\").classList.contains('done')")?;
@@ -147,6 +174,19 @@ pub fn gallery(lab: &Lab, report: &mut Report) -> Result<()> {
     let sessions = lab.get(&format!("/api/albums/{ALBUM}/sessions"))?.list();
     let active = sessions.iter().filter(|session| session["status"] == "active").count();
     report.equal("a session was opened", active, 1);
+
+    let mut browser = Browser::new(1440, 900)?;
+    browser.open(&lab.url("albums.html"))?;
+    browser.until("document.getElementById('status-text').textContent === '1 ACTIVE'")?;
+    browser.eval(&hold("/api/sessions"))?;
+    browser.until("window.held === 1")?;
+    browser.click("[data-session-action='pause']")?;
+    browser.until("document.getElementById('status-text').textContent === '0 ACTIVE'")?;
+    browser.until("window.held === 2")?;
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    let shown = browser.text("#status-text")?;
+    report.equal("a late answer does not undo the pause of a card", shown, "0 ACTIVE".to_owned());
+
     browser.open(&lab.url("album.html?id=no-such"))?;
     browser.until("document.getElementById('album-title').textContent === 'failed to load'")?;
     report.check("an unknown album is explained", true, "");

@@ -196,8 +196,7 @@ pub fn themes(lab: &Lab, report: &mut Report) -> Result<()> {
     let place = "(() => { const b = document.querySelector('.theme-picker-btn').getBoundingClientRect();
         return [b.left + scrollX, b.top + scrollY].map(Math.round).join(); })()";
     let wait = || std::thread::sleep(std::time::Duration::from_millis(200));
-    // Measure without transitions and without the guide of the first visit, which scrolls the page.
-    browser.media(json!([{"name": "prefers-reduced-motion", "value": "reduce"}]), "")?;
+    // The guide of the first visit scrolls the page.
     browser.eval("localStorage.setItem('studio-guide-seen', '1')")?;
     for page in ["library.html", "albums.html", "album.html?id=half-light-hours", "studio.html"] {
         browser.open(&lab.url(page))?;
@@ -217,8 +216,6 @@ pub fn themes(lab: &Lab, report: &mut Report) -> Result<()> {
             );
         }
     }
-
-    browser.media(json!([]), "")?;
 
     // The open menu follows a button that moves all the same.
     let inside = "(() => { const b = document.querySelector('.theme-picker-menu').getBoundingClientRect();

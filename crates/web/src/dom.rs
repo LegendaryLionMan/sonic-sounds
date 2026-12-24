@@ -10,6 +10,22 @@ use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 use web_sys::{Document, Element, Event, EventTarget, HtmlElement, Storage, Window};
 
+/// Numbers the times a page loads its data. An answer that arrives after a newer load has
+/// started is old, and must not be shown.
+#[derive(Default)]
+pub struct Loads(std::cell::Cell<u32>);
+
+impl Loads {
+    pub fn begin(&self) -> u32 {
+        self.0.set(self.0.get().wrapping_add(1));
+        self.0.get()
+    }
+
+    pub fn is_old(&self, load: u32) -> bool {
+        self.0.get() != load
+    }
+}
+
 pub fn window() -> Window {
     web_sys::window().expect("runs in a page")
 }
@@ -297,4 +313,18 @@ pub async fn get(address: &str) -> Result<Value, String> {
 pub async fn post(address: &str, body: &Value) -> Result<Value, String> {
     let text = send("POST", address, Some(body)).await?;
     serde_json::from_str(&text).map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_newest_load_is_shown() {
+        let loads = Loads::default();
+        let first = loads.begin();
+        assert!(!loads.is_old(first));
+        let second = loads.begin();
+        assert!(loads.is_old(first) && !loads.is_old(second));
+    }
 }

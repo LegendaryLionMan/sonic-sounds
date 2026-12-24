@@ -174,6 +174,7 @@ struct Page {
 
 thread_local! {
     static PAGE: RefCell<Page> = RefCell::default();
+    static LOADS: dom::Loads = dom::Loads::default();
 }
 
 fn with<T>(action: impl FnOnce(&mut Page) -> T) -> T {
@@ -247,11 +248,15 @@ async fn list(address: String) -> Vec<Value> {
 }
 
 async fn refresh() {
+    let load = LOADS.with(dom::Loads::begin);
     let sessions = match dom::get("/api/sessions").await {
         Ok(found) => items(&found),
         Err(error) => return toast(&format!("sessions fetch failed: {error}"), "error"),
     };
     let albums = list("/api/albums".into()).await;
+    if LOADS.with(|loads| loads.is_old(load)) {
+        return;
+    }
     with(|page| {
         if !sessions.iter().any(|session| field(session, "id") == page.session) {
             page.session = sessions.first().map(|session| field(session, "id")).unwrap_or_default();
@@ -271,8 +276,8 @@ async fn refresh() {
         jobs = list(format!("/api/build/jobs?album_id={album}")).await;
         decisions = list(format!("/api/sessions/{}/decisions", encode(&id))).await;
     }
-    // Another session was chosen while this one was loading.
-    if with(|page| page.session != id) {
+    // Something changed while this was loading: another session, or its status.
+    if LOADS.with(|loads| loads.is_old(load)) || with(|page| page.session != id) {
         return;
     }
     let album = with(|page| {
