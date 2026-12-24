@@ -82,7 +82,7 @@ impl Lab {
         let root = beside.unwrap_or(root).to_owned();
         let temp = tempfile::tempdir()?;
         // Spaces and accents on purpose.
-        let data = temp.path().canonicalize()?.join("estúdio de testes");
+        let data = sonic_core::paths::real(temp.path())?.join("estúdio de testes");
         std::fs::create_dir_all(data.join("home"))?;
         album(&data.join("Half-Light-Hours"))?;
         std::fs::create_dir_all(data.join("Half-Light-Hours/lyrics"))?;

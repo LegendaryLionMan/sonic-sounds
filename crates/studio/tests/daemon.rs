@@ -135,7 +135,8 @@ fn a_job_interrupted_by_a_crash_can_be_retried() {
     let jobs = daemon.get("/api/build/jobs?layer_id=06_cover_art").json();
     assert_eq!((&jobs[0]["status"], &jobs[0]["ui_status"]), (&json!("crashed"), &json!("failed")));
     assert_eq!(studio.generations().len(), 0, "recovery must not pay for the job again");
-    assert_eq!(daemon.json("POST", "/api/build/invoke", &invoke("again")).status, 200);
+    let again = daemon.json("POST", "/api/build/invoke", &invoke("again"));
+    assert_eq!(again.status, 200, "{}", again.json());
 }
 
 #[test]

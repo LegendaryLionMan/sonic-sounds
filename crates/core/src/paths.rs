@@ -8,11 +8,26 @@ fn has_resources(dir: &Path) -> bool {
     dir.join("pipeline-deps.json").is_file() && dir.join("site").is_dir()
 }
 
+/// Absolute path without links. Windows answers with `\\?\C:\…`, a form that
+/// other programs, such as `mmx` and FFmpeg, may refuse.
+pub fn real(path: &Path) -> std::io::Result<PathBuf> {
+    let path = path.canonicalize()?;
+    Ok(match path.to_str().and_then(without_prefix) {
+        Some(plain) => plain.into(),
+        None => path,
+    })
+}
+
+fn without_prefix(path: &str) -> Option<&str> {
+    let plain = path.strip_prefix(r"\\?\")?;
+    (plain.as_bytes().get(1) == Some(&b':')).then_some(plain)
+}
+
 fn find_root() -> PathBuf {
     if let Some(root) = env_path("SONIC_SOUNDS_ROOT") {
         return root;
     }
-    let exe = env::current_exe().and_then(|path| path.canonicalize()).ok();
+    let exe = env::current_exe().and_then(|path| real(&path)).ok();
     let cwd = env::current_dir().ok();
     let starts = [exe.as_deref().and_then(Path::parent), cwd.as_deref()];
     for start in starts.into_iter().flatten() {
@@ -107,4 +122,18 @@ pub fn which(name: &str) -> Option<PathBuf> {
     env::split_paths(&env::var_os("PATH")?).find_map(|dir| {
         extensions.iter().map(|ext| dir.join(format!("{name}{ext}"))).find(|path| path.is_file())
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn other_programs_get_ordinary_windows_paths() {
+        assert_eq!(without_prefix(r"\\?\C:\Música\álbuns"), Some(r"C:\Música\álbuns"));
+        assert_eq!(without_prefix(r"\\?\UNC\server\share"), None);
+        assert_eq!(without_prefix("/srv/música"), None);
+        let here = real(Path::new(".")).unwrap();
+        assert!(here.is_absolute() && !here.to_string_lossy().starts_with(r"\\?\"));
+    }
 }

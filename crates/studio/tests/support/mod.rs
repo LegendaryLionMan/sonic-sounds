@@ -59,7 +59,7 @@ pub struct Studio {
 impl Studio {
     pub fn empty() -> Self {
         let temp = tempfile::tempdir().unwrap();
-        let dir = temp.path().canonicalize().unwrap().join("estúdio de testes");
+        let dir = sonic_core::paths::real(temp.path()).unwrap().join("estúdio de testes");
         fs::create_dir_all(dir.join("home")).unwrap();
         Self { _temp: temp, dir }
     }
@@ -100,7 +100,7 @@ impl Studio {
 
     pub fn ok(&self, args: &[&str]) -> String {
         let output = self.run(args);
-        assert!(output.status.success(), "{args:?}: {}", String::from_utf8_lossy(&output.stderr));
+        assert!(output.status.success(), "{args:?}: {output:?}");
         String::from_utf8(output.stdout).unwrap()
     }
 
