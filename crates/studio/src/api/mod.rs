@@ -18,6 +18,7 @@ use axum::http::{StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::Response;
 use sonic_core::db::Connection;
+use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -43,8 +44,24 @@ const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; 
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; \
     img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
+/// Refuses other websites open in the same browser. They could reach the daemon
+/// with a form, or through a name that resolves to this computer.
+fn is_own(request: &Request) -> bool {
+    let text = |name| request.headers().get(name).map(|value| value.to_str().unwrap_or_default());
+    let host = text(header::HOST).unwrap_or("localhost");
+    let name = match host.rsplit_once(':') {
+        Some((name, port)) if port.bytes().all(|b| b.is_ascii_digit()) => name,
+        _ => host,
+    };
+    let local = name.eq_ignore_ascii_case("localhost")
+        || name.trim_matches(['[', ']']).parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback());
+    let origin = text(header::ORIGIN).filter(|_| !request.method().is_safe());
+    local && origin.is_none_or(|origin| origin.strip_prefix("http://") == Some(host))
+}
+
 async fn harden(request: Request, next: Next) -> Response {
-    let mut response = next.run(request).await;
+    let own = is_own(&request);
+    let mut response = if own { next.run(request).await } else { page(StatusCode::FORBIDDEN) };
     if response.status() == StatusCode::METHOD_NOT_ALLOWED {
         let allow = response.headers().get(header::ALLOW).cloned();
         response = page(StatusCode::METHOD_NOT_ALLOWED);

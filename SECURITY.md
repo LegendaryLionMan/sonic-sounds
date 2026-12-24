@@ -14,7 +14,8 @@ Sonic Sounds is a **local-first, single-user desktop application**. The threat m
 |---|---|
 | Local SQLite database corruption (handled by WAL mode + sweepers) | Cloud account compromise (local-first, no hosted backend) |
 | Daemon binding strictly to `127.0.0.1` (never `0.0.0.0`) | Multi-user authentication (single local user per install) |
-| Paths that try to leave the served folders (`/site/*`, `/assets/*`, album files) | CSRF / multi-tenant session hijacking |
+| Paths that try to leave the served folders (`/site/*`, `/assets/*`, album files) | Multi-tenant session hijacking |
+| Requests from other websites open in the same browser (`Host` and `Origin` checks) | Programs already running under your user |
 | API key / secret leakage via git history or `/api/mmx/status` | Production internet-facing server deployment |
 
 ## Secret-Handling Rules

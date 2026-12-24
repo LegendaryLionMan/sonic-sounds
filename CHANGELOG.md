@@ -31,6 +31,9 @@ Sonic Sounds is now one Rust program with a WebAssembly interface. Python is no 
 - Pages no longer scroll sideways on small screens, and text has enough contrast in the six themes.
 - The other corrected defects are in [`docs/MIGRATION.md`](docs/MIGRATION.md#4-defects-of-version-054).
 
+### Security
+- Other websites open in the same browser can no longer send orders to the studio.
+
 ### Removed
 - The Python code, its tests and its dependencies.
 

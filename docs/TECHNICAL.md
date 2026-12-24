@@ -81,6 +81,8 @@ The responses are the same as in version 0.5.4. `crates/studio/tests/parity.rs` 
 
 ### 3.2 Headers
 
+The program answers `403` to a request with a `Host` that is not this computer, and to a change with the `Origin` of another website. A page open in another tab cannot use the studio or start paid work.
+
 Every response has `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and a content security policy. The policy accepts scripts from this server only. It also accepts the fonts of `fonts.googleapis.com` and `fonts.gstatic.com`. Without a network, the pages use the fonts of the system.
 
 ---

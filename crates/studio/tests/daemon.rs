@@ -97,6 +97,23 @@ fn listens_only_on_this_computer() {
     assert!(!studio.dir.join("d.lock").exists());
 }
 
+#[test]
+fn other_websites_cannot_use_the_studio() {
+    let studio = Studio::seeded();
+    let daemon = studio.start();
+    let path = "/api/albums/half-light-hours/archive";
+    let status = |method, path, header| daemon.send(method, path, &[header], None).status;
+    assert_eq!(status("POST", path, ("Origin", "https://example.com")), 403);
+    assert_eq!(status("POST", path, ("Origin", "null")), 403);
+    // A foreign name that resolves to this computer.
+    assert_eq!(status("GET", "/api/albums", ("Host", "example.com:8765")), 403);
+    assert_eq!(daemon.get("/api/albums/half-light-hours").json()["status"], "active");
+
+    let own = format!("http://127.0.0.1:{}", daemon.port);
+    assert_eq!(status("POST", path, ("Origin", &own)), 200);
+    assert_eq!(status("GET", "/api/albums", ("Host", "[::1]:8765")), 200);
+}
+
 #[cfg(unix)]
 #[test]
 fn stops_cleanly_and_records_the_job_it_interrupts() {
@@ -107,7 +124,7 @@ fn stops_cleanly_and_records_the_job_it_interrupts() {
     let body = invoke("VERY SLOW").to_string();
     let mut client = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
     let head = format!(
-        "POST /api/build/invoke HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        "POST /api/build/invoke HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
     );
     client.write_all(head.as_bytes()).unwrap();

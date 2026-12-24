@@ -109,6 +109,7 @@ These existed before the migration. They are not regressions.
 - A `416` answer had no size, and the first answer did not say that jumps are possible.
 - Synced lyrics repeated sections and mixed `[Pre-Chorus]` with `[Chorus]`.
 - A failed quick create left half an album.
+- Another website open in the same browser could archive or finalize an album.
 - An intake with three open sessions failed.
 
 ### 4.2 Fixed in the interface
