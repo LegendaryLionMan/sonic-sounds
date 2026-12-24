@@ -10,8 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.6] — 2026-12-24
+
 ### Fixed
 - The buttons of the studio bar no longer move when the list of sessions arrives or another session is chosen.
+
+### Pull requests
+- fix: keep the studio buttons in place when the sessions arrive (#24)
 
 ## [0.5.5] — 2026-12-24
 
