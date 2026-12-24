@@ -1,6 +1,6 @@
 # Visual & Accessibility Guide
 
-Use this guide whenever you add diagrams, screenshots, icons, inline SVGs, or offline HTML views (`TPL-008`).
+Use this guide whenever you add diagrams, screenshots, icons, inline SVGs, or HTML views (`TPL-008`).
 
 ---
 
@@ -14,16 +14,16 @@ Every Mermaid diagram or structural illustration **must** sit next to a written 
 
 | Visual Element | Accessibility Requirement | Verification |
 | :--- | :--- | :--- |
-| Markdown / HTML `<img>` | Non-empty, descriptive `alt` text explaining the state shown | `python tools/check_documentation.py` |
-| Informative inline `<svg>` | `aria-label`, `aria-labelledby`, inner `<title>`, or enclosing `<figcaption>` | `python tools/check_documentation.py` |
-| Decorative inline `<svg>` | `aria-hidden="true"` (on `<svg>` or an enclosing wrapper) | `python tools/check_documentation.py` |
-| Header banner (`2240×720`) | Transparent corners outside the rounded card (`test_header_banner_corners_are_transparent`) | `python -m pytest tests/test_project_hygiene.py` |
-| 6-shot `qa_screenshots/` | Generated deterministically across Mobile, Tablet, Desktop, and Offline views | `python tools/qa_capture.py` |
+| Markdown / HTML `<img>` | Non-empty, descriptive `alt` text explaining the state shown | `sonic-tools docs` |
+| Informative inline `<svg>` | `aria-label`, `aria-labelledby`, inner `<title>`, or enclosing `<figcaption>` | `sonic-tools docs` |
+| Decorative inline `<svg>` | `aria-hidden="true"` (on `<svg>` or an enclosing wrapper) | `sonic-tools docs` |
+| Header banner (`2240×720`) | Transparent corners outside the rounded card | `sonic-tools branding` |
+| `qa_screenshots/` | Taken from test data on desktop and mobile sizes, in three themes | `sonic-tools screenshots` |
 
 ---
 
 ## 3. Cross-Device & Zero-CDN Offline Rules
 
 - **Mobile (`360–767px`)**, **Tablet (`768–1023px`)**, and **Desktop 3-Pane (`>= 1024px / 1200px+`)**: maintain `0px` horizontal overflow and `>= 44×44 px` tap targets on primary interactive controls.
-- **Zero external CDNs in `site/` and `dist/`**: never load remote scripts, fonts, or stylesheets in offline HTML (`cli build` fails on external dependencies, and `check_documentation.py` rejects external asset tags in `site/*.html`).
+- **Zero external CDNs in `site/`**: never load remote scripts or stylesheets (`sonic-tools docs` rejects external scripts and styles in `site/*.html`, except the two Google Fonts hosts).
 - **Accessible contrast & motion**: support `:root[data-theme="..."]` themes with zero-FOUC boot, `>= 4.5:1` text contrast, keyboard navigation, and `prefers-reduced-motion`.

@@ -14,7 +14,7 @@ updates:
     labels:
       - dependencies
       - ci
-  - package-ecosystem: "pip"
+  - package-ecosystem: "cargo"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -22,7 +22,7 @@ updates:
     cooldown:
       default-days: 5
     groups:
-      python-dev:
+      rust:
         patterns:
           - "*"
     labels:

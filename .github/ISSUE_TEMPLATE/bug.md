@@ -30,8 +30,7 @@ What actually happens. Include screenshots, console logs, or stack traces.
 ## Environment
 
 - OS: [e.g. Windows 11]
-- Python version: [e.g. 3.11.5]
-- Branch: [e.g. master @ commit abc123]
+- Version: [output of `sonic-sounds --version`]
 - Theme: [e.g. Mixtape '85]
 - Browser: [e.g. Chrome 124]
 

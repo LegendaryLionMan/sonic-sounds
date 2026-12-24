@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sonic-sounds · studio · mixtape '85</title>
+<script src="/site/boot.js"></script>
+<link rel="modulepreload" href="/site/wasm/sonic_web.js">
+<link rel="preload" href="/site/wasm/sonic_web_bg.wasm" as="fetch" type="application/wasm" crossorigin>
 <meta name="description" content="The studio view for an in-flight album. Chat, build layers, lock decisions.">
 <meta property="og:title" content="sonic-sounds · studio · mixtape '85">
 <meta property="og:description" content="The studio view for an in-flight album. Chat, build layers, lock decisions.">
@@ -35,8 +38,9 @@
 <link rel="stylesheet" href="/site/build-runner.css">
 <link rel="stylesheet" href="/site/lifecycle-drawer-dashboard.css">
 <link rel="stylesheet" href="/site/header-player.css">
+<link rel="stylesheet" href="/site/common.css">
 </head>
-<body>
+<body data-page="studio">
 
 <nav class="topbar">
   <span class="crumb">sonic-sounds<b> / studio</b></span>
@@ -45,7 +49,7 @@
   <span class="grow"></span>
   <a class="cmd" href="/site/workspace.html" style="text-decoration:none;">⚡ Workspace</a>
   <button class="cmd" id="back-btn">← Albums</button>
-  <span data-theme-mount class="theme-picker-host"></span><button class="cmd">⌘K</button>
+  <span data-theme-mount class="theme-picker-host"></span><button type="button" class="cmd" data-open-keys aria-label="Keyboard shortcuts" title="Keyboard shortcuts">⌘K</button>
 </nav>
 
 <div class="studio-shell">
@@ -83,7 +87,7 @@
 
     <section class="card-section">
       <header class="card-head">
-        <p class="eyebrow">/pipeline · 12-layer build</p>
+        <p class="eyebrow">/pipeline · 12 layers</p>
         <h2>the build</h2>
       </header>
       <div class="pipeline" id="pipeline"></div>
@@ -109,11 +113,6 @@
       </header>
       <div class="track-list" id="track-list">
         <p class="hand empty-line">No tracks yet.</p>
-      </div>
-      <!-- Day 10: audio player for selected track (range-supported stream) -->
-      <div class="audio-player" id="audio-player" hidden>
-        <audio id="audio-el" controls preload="none" style="width:100%"></audio>
-        <p class="audio-meta" id="audio-meta"></p>
       </div>
     </section>
 
@@ -155,18 +154,11 @@
   <div class="health"><span class="dot"></span> daemon · <span id="daemon-host">127.0.0.1:8765</span></div>
   <span class="grow"></span>
   <span class="foot-meta"><span id="foot-meta-text">—</span></span>
-  <button id="help-btn" title="Show the user guide"
-          style="background:transparent;border:1px solid hsl(220 10% 30%);color:hsl(45 90% 60%);padding:4px 10px;border-radius:6px;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.12em;margin-left:12px;">
-    ❓ HELP
-  </button>
+  <button type="button" class="cmd" id="help-btn" title="Show the user guide">❓ HELP</button>
 </footer>
 
 <!-- toast container -->
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 
-<script src="/site/studio.js"></script>
-<script src="/site/studio.guide.js"></script>
-<script src="/site/themes.js" defer></script>
-<script src="/site/header-player.js"></script>
 </body>
 </html>

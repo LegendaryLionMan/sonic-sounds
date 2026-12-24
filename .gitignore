@@ -1,16 +1,6 @@
 # sonic-sounds .gitignore
 
-# --- Python ---
-__pycache__/
-*.py[cod]
-*.egg-info/
-.Python
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
 # --- Local skill / Open Design / IDE / OS noise ---
-/.agents/
 .od-skills/
 .vscode/
 .idea/
@@ -50,8 +40,6 @@ token.json
 
 # --- Runtime state (machine-specific; rebuilt on first launch) ---
 dist/
-.venv/
-venv/
 .tmp/
 *.log
 *.db
@@ -87,3 +75,9 @@ albums/*/social/
 albums/*/spotify/
 albums/*/_master/
 !albums/*/.gitkeep
+
+# --- Rust ---
+/target/
+/site/wasm/
+# Synthetic database written by v0.5.4, used by the upgrade tests.
+!/crates/studio/tests/fixtures/v0_5_4.sqlite

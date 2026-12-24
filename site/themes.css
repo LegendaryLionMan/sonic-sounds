@@ -9,7 +9,7 @@
  *
  * All 6 themes cover: surface tokens, ink tokens, accent tokens, state
  * tokens, type tokens, animation tokens. The :root{} defaults match
- * mixtape85 so the page renders correctly even before themes.js loads.
+ * mixtape85 so the page renders correctly even before the interface loads.
  */
 
 /* ============================================================
@@ -27,6 +27,23 @@
   --t-base:   200ms;
   --t-slow:   320ms;
   --t-spring: cubic-bezier(0.18, 0.89, 0.32, 1.28);
+
+  /* Names used by the classic pages. They follow the theme. */
+  --yellow:  var(--accent);
+  --cyan:    var(--accent-2);
+  --magenta: var(--accent-3);
+  --violet:  var(--accent-3);
+  --amber:   var(--warn);
+  --red:     var(--danger);
+  --green:   var(--success);
+  --blue:    var(--info);
+  --bg-solid: var(--bg-soft);
+  --status-done:    var(--success);
+  --status-blocked: var(--danger);
+  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.18);
+  --shadow-pop:  0 8px 24px rgba(0, 0, 0, 0.28);
+
+  color-scheme: dark;
 
   /* Cover decoration */
   --cover-frame: 1px solid rgba(255,255,255,0.08);
@@ -47,7 +64,7 @@
 
   --ink:          #fafafa;
   --ink-soft:     rgba(255, 255, 255, 0.7);
-  --ink-muted:    rgba(255, 255, 255, 0.4);
+  --ink-muted:    rgba(255, 255, 255, 0.53);
   --ink-faint:    rgba(255, 255, 255, 0.25);
   --ink-inverse:  #14141a;
 
@@ -59,7 +76,7 @@
 
   --success:      #4caf50;
   --warn:         #f0c53c;
-  --danger:       #e83a3a;
+  --danger:       #ed6565;
   --info:         #2dd8f0;
 
   --rule:         rgba(255, 255, 255, 0.08);
@@ -81,7 +98,7 @@
 
   --ink:          #c0caf5;
   --ink-soft:     #a9b1d6;
-  --ink-muted:    #565f89;
+  --ink-muted:    #9ba5d0;
   --ink-faint:    #414868;
   --ink-inverse:  #1a1b26;
 
@@ -111,29 +128,31 @@
   --bg-elevated:  #dce0e8;
   --bg-overlay:   rgba(220, 224, 232, 0.75);
   --surface:      #ccd0da;
-  --surface-raised: #bcc0cc;
+  --surface-raised: #c6cad5;
 
   --ink:          #4c4f69;
-  --ink-soft:     #5c5f77;
-  --ink-muted:    #6c6f85;
+  --ink-soft:     #4c4f69;
+  --ink-muted:    #4c4f69;
   --ink-faint:    #8c8fa1;
   --ink-inverse:  #eff1f5;
 
-  --accent:       #1e66f5;
-  --accent-2:     #8839ef;
-  --accent-3:     #fe640b;
+  --accent:       #174ebb;
+  --accent-2:     #6e2ec0;
+  --accent-3:     #923906;
   --accent-fg:    #eff1f5;
   --accent-soft:  rgba(30, 102, 245, 0.10);
 
-  --success:      #40a02b;
-  --warn:         #df8e1d;
-  --danger:       #d20f39;
-  --info:         #04a5e5;
+  --success:      #28621b;
+  --warn:         #794c10;
+  --danger:       #a70c2e;
+  --info:         #025c80;
 
   --rule:         #ccd0da;
   --rule-strong:  #9ca0b0;
 
   --cover-frame:  1px solid rgba(30, 102, 245, 0.20);
+
+  color-scheme: light;
 }
 
 /* ============================================================
@@ -149,20 +168,20 @@
 
   --ink:          #ebdbb2;
   --ink-soft:     #d4be98;
-  --ink-muted:    #a89984;
+  --ink-muted:    #c8b99a;
   --ink-faint:    #7c6f64;
   --ink-inverse:  #282828;
 
   --accent:       #fabd2f;
-  --accent-2:     #83a598;
-  --accent-3:     #fb4934;
+  --accent-2:     #a9c0b7;
+  --accent-3:     #fda297;
   --accent-fg:    #282828;
   --accent-soft:  rgba(250, 189, 47, 0.12);
 
-  --success:      #b8bb26;
+  --success:      #bdc035;
   --warn:         #fabd2f;
-  --danger:       #fb4934;
-  --info:         #83a598;
+  --danger:       #fda297;
+  --info:         #a9c0b7;
 
   --rule:         #3c3836;
   --rule-strong:  #504945;
@@ -182,21 +201,21 @@
   --surface-raised: #3d484d;
 
   --ink:          #d3c6aa;
-  --ink-soft:     #9da9a0;
-  --ink-muted:    #7a8478;
+  --ink-soft:     #c4bea7;
+  --ink-muted:    #c8bea3;
   --ink-faint:    #5e6a5f;
   --ink-inverse:  #2d353b;
 
-  --accent:       #7fbbb3;
-  --accent-2:     #a7c080;
-  --accent-3:     #d699b6;
+  --accent:       #9ccbc4;
+  --accent-2:     #b3c992;
+  --accent-3:     #e1b5ca;
   --accent-fg:    #2d353b;
   --accent-soft:  rgba(127, 187, 179, 0.13);
 
-  --success:      #a7c080;
-  --warn:         #dbbc7f;
-  --danger:       #e67e80;
-  --info:         #7fbbb3;
+  --success:      #b3c992;
+  --warn:         #dbbd80;
+  --danger:       #f0b1b2;
+  --info:         #9ccbc4;
 
   --rule:         #3d484d;
   --rule-strong:  #475258;
@@ -217,19 +236,19 @@
 
   --ink:          #dcd7ba;
   --ink-soft:     #c8c093;
-  --ink-muted:    #625e5a;
+  --ink-muted:    #aea995;
   --ink-faint:    #4a4843;
   --ink-inverse:  #1f1f28;
 
   --accent:       #7fb4ca;
-  --accent-2:     #b6927b;
-  --accent-3:     #d27e99;
+  --accent-2:     #bfa08c;
+  --accent-3:     #d993a9;
   --accent-fg:    #1f1f28;
   --accent-soft:  rgba(127, 180, 202, 0.14);
 
-  --success:      #87a987;
+  --success:      #8faf8f;
   --warn:         #e6c384;
-  --danger:       #c34043;
+  --danger:       #dd9294;
   --info:         #7fb4ca;
 
   --rule:         #2a2a37;

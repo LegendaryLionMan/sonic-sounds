@@ -14,7 +14,8 @@ Sonic Sounds is a **local-first, single-user desktop application**. The threat m
 |---|---|
 | Local SQLite database corruption (handled by WAL mode + sweepers) | Cloud account compromise (local-first, no hosted backend) |
 | Daemon binding strictly to `127.0.0.1` (never `0.0.0.0`) | Multi-user authentication (single local user per install) |
-| Path traversal prevention in static file handlers (`/site/*`, `/assets/*`) | CSRF / multi-tenant session hijacking |
+| Paths that try to leave the served folders (`/site/*`, `/assets/*`, album files) | Multi-tenant session hijacking |
+| Requests from other websites open in the same browser (`Host` and `Origin` checks) | Programs already running under your user |
 | API key / secret leakage via git history or `/api/mmx/status` | Production internet-facing server deployment |
 
 ## Secret-Handling Rules
@@ -26,21 +27,20 @@ Sonic Sounds is a **local-first, single-user desktop application**. The threat m
 
 ## Automated Verification
 
-Run the built-in secret and credential scanner at any time:
+This command looks for secrets, ignored files under version control and unsafe patterns:
 
 ```bash
-python tools/security_audit.py
+cargo run -p sonic-tools -- security --offline --fail-on high
 ```
 
-Latest audit (**2026-12-08**): **0 secrets or private keys found across tracked files**.
+Without `--offline` it also uses `cargo-audit`, `gitleaks` and `zizmor`. The *security scan* workflow runs all of them each week and before each release.
 
-## Dependency Vulnerabilities
+## Dependencies
 
-Check Python dependencies with `pip-audit`:
+`Cargo.lock` fixes every version. This command reports versions, licences and age:
 
 ```bash
-python -m pip install pip-audit
-pip-audit
+cargo run -p sonic-tools -- deps
 ```
 
 ## Database Encryption

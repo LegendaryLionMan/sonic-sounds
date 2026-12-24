@@ -12,11 +12,6 @@ on:
         type: string
         required: false
         default: ""
-      profile:
-        description: "Security gate profile (webapp or stopwatch; auto-detected if empty)"
-        type: string
-        required: false
-        default: ""
       fail_on:
         description: "Minimum unwaived severity that blocks (critical, high, medium, low)"
         type: string
@@ -56,62 +51,52 @@ jobs:
   security-gate:
     name: security-gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     outputs:
       commit_sha: ${{ steps.pin.outputs.commit_sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Record verified commit SHA
         id: pin
         run: echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.13"
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
       - name: Install security audit scanners
         run: |
-          python -m pip install --upgrade pip
-          pip install pip-audit bandit zizmor
-      - name: Install Python package if present (for pip-audit environment fidelity)
-        run: |
-          if [ -f pyproject.toml ]; then
-            pip install --no-deps -e .
-          fi
-      - name: Detect repository profile & threshold
+          rustup toolchain install stable --profile minimal
+          curl -fLsS --retry 3 -o "$RUNNER_TEMP/cargo-audit.tgz" https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv0.23.0/cargo-audit-x86_64-unknown-linux-gnu-v0.23.0.tgz
+          echo "b77993532b253fcbf550996d7716465ec3d734d4e74e7f87bfb65a19add0fb59  $RUNNER_TEMP/cargo-audit.tgz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/cargo-audit.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/cargo-audit-x86_64-unknown-linux-gnu-v0.23.0" >> "$GITHUB_PATH"
+          curl -fLsS --retry 3 -o "$RUNNER_TEMP/zizmor.tgz" https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz
+          echo "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43  $RUNNER_TEMP/zizmor.tgz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/zizmor"
+          tar -xzf "$RUNNER_TEMP/zizmor.tgz" -C "$RUNNER_TEMP/zizmor"
+          zizmor_path="$(find "$RUNNER_TEMP/zizmor" -type f -name zizmor -print -quit)"
+          test -x "$zizmor_path"
+          dirname "$zizmor_path" >> "$GITHUB_PATH"
+      - name: Choose the threshold
         id: cfg
         env:
-          INPUT_PROFILE: ${{ inputs.profile }}
           INPUT_FAIL_ON: ${{ inputs.fail_on }}
         run: |
-          profile="$INPUT_PROFILE"
-          if [ -z "$profile" ]; then
-            if [ -f platformio.ini ]; then
-              profile="stopwatch"
-            else
-              profile="webapp"
-            fi
-          fi
           fail_on="${INPUT_FAIL_ON:-high}"
-          echo "profile=$profile" >> "$GITHUB_OUTPUT"
           echo "fail_on=$fail_on" >> "$GITHUB_OUTPUT"
       - name: Run blocking security gate, credentials check, .gitignore audit & SBOM export
         env:
-          PROFILE: ${{ steps.cfg.outputs.profile }}
           FAIL_ON: ${{ steps.cfg.outputs.fail_on }}
           INPUT_VERSION: ${{ inputs.version }}
           PINNED_SHA: ${{ steps.pin.outputs.commit_sha }}
         run: |
           mkdir -p .tmp
-          python tools/security_audit.py
-          python tools/security_gate.py \
-            --profile "$PROFILE" \
+          version_args=()
+          if [ -n "$INPUT_VERSION" ]; then
+            version_args+=(--release-version "$INPUT_VERSION")
+          fi
+          cargo run --locked -p sonic-tools -- security \
             --fail-on "$FAIL_ON" \
-            ${INPUT_VERSION:+--release-version "$INPUT_VERSION"} \
+            "${version_args[@]}" \
             --commit "$PINNED_SHA" \
             --out .tmp/SECURITY-REPORT.md \
             --json-out .tmp/security-report.json \
@@ -123,7 +108,7 @@ jobs:
         run: cat .tmp/SECURITY-REPORT.md >> "$GITHUB_STEP_SUMMARY"
       - name: Upload security report artifact
         if: always() && hashFiles('.tmp/SECURITY-REPORT.md') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: security-report
           path: |
@@ -132,7 +117,7 @@ jobs:
           retention-days: 30
       - name: Upload CycloneDX SBOM artifact
         if: always() && inputs.upload_sbom != false && hashFiles('.tmp/sbom.cdx.json') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: sbom
           path: .tmp/sbom.cdx.json

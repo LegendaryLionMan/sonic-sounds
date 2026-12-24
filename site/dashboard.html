@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>sonic-sounds — pipeline dashboard</title>
+<script src="/site/boot.js"></script>
+<link rel="modulepreload" href="/site/wasm/sonic_web.js">
+<link rel="preload" href="/site/wasm/sonic_web_bg.wasm" as="fetch" type="application/wasm" crossorigin>
 <meta name="description" content="Status board for an album as it moves through the 12-layer release pipeline. Reads state.json.">
 <meta property="og:title" content="sonic-sounds — pipeline dashboard">
 <meta property="og:description" content="Status board for an album as it moves through the 12-layer release pipeline. Reads state.json.">
@@ -13,7 +16,6 @@
 <meta name="twitter:title" content="sonic-sounds — pipeline dashboard">
 <meta name="twitter:description" content="Status board for an album as it moves through the 12-layer release pipeline. Reads state.json.">
 <link rel="canonical" href="http://127.0.0.1:8765/site/dashboard.html">
-  <meta name="description" content="Status board for an album as it moves through the 12-layer release pipeline. Reads state.json.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -83,7 +85,7 @@
     .next-action { margin: 1.5rem 0; padding: 1.25rem 1.5rem; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 8px; background: hsl(12 64% 48% / 0.04); display: flex; align-items: flex-start; gap: 1rem; }
     .next-action .arrow { font-family: var(--mono); color: var(--accent); font-size: 1.4rem; line-height: 1; margin-top: 0.15rem; }
     .next-action .body { flex: 1; }
-    .next-action h3 { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.4rem; }
+    .next-action h2 { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.4rem; }
     .next-action p { margin: 0; font-family: var(--display); font-size: 1.15rem; }
     .next-action code { font-family: var(--mono); background: var(--bg); padding: 0.15rem 0.45rem; border-radius: 4px; border: 1px solid var(--rule); }
 
@@ -143,8 +145,9 @@
 <link rel="stylesheet" href="/site/status.css">
 <link rel="stylesheet" href="/site/decisions.css">
 <link rel="stylesheet" href="/site/header-player.css">
+<link rel="stylesheet" href="/site/common.css">
 </head>
-<body><span data-theme-mount class="theme-picker-host"></span>
+<body data-page="dashboard"><span data-theme-mount class="theme-picker-host"></span>
   <main>
     <header class="masthead">
       <div class="eyebrow">sonic-sounds · pipeline dashboard</div>
@@ -157,248 +160,8 @@
     </header>
 
     <div id="body">
-      <!-- populated by JS -->
     </div>
   </main>
 
-  <script>
-    /* ===========================================================
-       sonic-sounds dashboard — behavior
-       The dashboard is read-only against state.json. It polls the
-       file every 30 seconds (via HTTP HEAD + cache-busting query)
-       and re-renders. No websockets, no service worker.
-
-       State path resolution order (first hit wins):
-         1. ?state=… in the URL
-         2. ./state.json (sibling to this page)
-         3. ./music/<slug>/state.json
-         4. ../.meta/state.json (the canonical build-skill output)
-       The page itself does not write to state.json — only the agent
-       does that. See .meta/sections-3-and-4.md §4.6.
-    =========================================================== */
-
-    const LAYERS = [
-      { id: 1,  name: 'Artist brand',              owner: 'Agent (LLM)' },
-      { id: 2,  name: 'Tracklist + lyrics',        owner: 'Agent (user checkpoint at STEP 1.5)' },
-      { id: 3,  name: 'Music tracks',              owner: 'Agent (user checkpoint at STEP 1.7)' },
-      { id: 4,  name: 'Album cover + posters',     owner: 'Agent' },
-      { id: 5,  name: 'Spotify / DistroKid package', owner: 'Agent' },
-      { id: 6,  name: 'EPK / Press kit',           owner: 'Agent' },
-      { id: 7,  name: 'Social rollout (60-day)',   owner: 'Agent' },
-      { id: 8,  name: 'Tour + merch catalog',      owner: 'Agent' },
-      { id: 9,  name: 'Music video concepts + storyboards', owner: 'Agent' },
-      { id: 10, name: 'Podcast / radio interview', owner: 'Agent' },
-      { id: 11, name: 'ID3 metadata embedding',    owner: 'Agent (script)' },
-      { id: 12, name: 'LRC synced lyrics',         owner: 'Agent (script)' },
-    ];
-
-    const POLL_MS = 30_000;
-
-    const STATUS_LABEL = {
-      'todo': 'TODO',
-      'in-progress': 'IN PROGRESS',
-      'blocked': 'BLOCKED',
-      'done': 'DONE',
-    };
-
-    const body = document.getElementById('body');
-    const titleEl = document.getElementById('dashTitle');
-    const subtitleEl = document.getElementById('dashSubtitle');
-    const updateLabel = document.getElementById('updateLabel');
-    const updateText = document.getElementById('updateText');
-
-    const fmtDate = (iso) => {
-      if (!iso) return '—';
-      try {
-        const d = new Date(iso);
-        return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-      } catch { return iso; }
-    };
-    const fmtNum = (n) => String(n).padStart(2, '0');
-
-    const fetchJson = async (path) => {
-      try {
-        const res = await fetch(path + (path.includes('?') ? '&' : '?') + '_=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) return null;
-        return await res.json();
-      } catch { return null; }
-    };
-
-    const candidateStatePaths = async () => {
-      const url = new URL(location.href);
-      const override = url.searchParams.get('state');
-      // The dashboard.html is served from /site/. Resolve paths relative to that.
-      const SITE_BASE = './';
-      const PROJECT_BASE = '../';
-      const candidates = [];
-      if (override) candidates.push(override);
-      candidates.push(SITE_BASE + 'state.json');
-      // The project might have a slug hint in the URL: ?album=<slug>
-      const slugHint = url.searchParams.get('album');
-      if (slugHint) candidates.push(PROJECT_BASE + `music/${slugHint}/state.json`);
-      candidates.push(PROJECT_BASE + '.meta/state.json');
-      // Fallback: site-local music dir for sites that ship state under /site/music
-      if (slugHint) candidates.push(SITE_BASE + `music/${slugHint}/state.json`);
-      // Walk the sonic-sounds tree for any music/<slug>/state.json (best effort).
-      // The .od/ (OneDrive-mirrored) prefix only exists in the Hermes desktop
-      // preview context, not in the standalone daemon. Skipping the fetch
-      // entirely when not running under Hermes prevents a 404 console error.
-      if (window.__HERMES_AGENT__ || location.protocol === 'file:') {
-        try {
-          const index = await fetchJson(PROJECT_BASE + '.od/projects/sonic-sounds/music');
-          if (index && Array.isArray(index.albums)) {
-            for (const slug of index.albums) candidates.push(PROJECT_BASE + `music/${slug}/state.json`);
-          }
-        } catch {}
-      }
-      return candidates;
-    };
-
-    const render = (state, source) => {
-      updateLabel.classList.remove('is-error', 'is-stale');
-      const layerState = (id) => {
-        const l = (state.layers || []).find(x => x.id === id);
-        return l ? l.status : 'todo';
-      };
-      const layerUpdatedAt = (id) => {
-        const l = (state.layers || []).find(x => x.id === id);
-        return l ? l.updatedAt : null;
-      };
-      const counts = { 'todo': 0, 'in-progress': 0, 'blocked': 0, 'done': 0 };
-      LAYERS.forEach(l => counts[layerState(l.id)]++);
-      const done = counts['done'];
-      const album = state.album || {};
-      titleEl.textContent = album.title || album.slug
-        ? `${album.title || album.slug} · pipeline`
-        : 'Album Pipeline';
-      const subtitleBits = [];
-      if (album.artist) subtitleBits.push(album.artist);
-      if (album.genre)  subtitleBits.push(album.genre);
-      if (album.scope)  subtitleBits.push(album.scope);
-      subtitleEl.textContent = subtitleBits.length ? subtitleBits.join(' · ') : 'No active album state yet.';
-
-      updateText.textContent = `LAST UPDATE ${fmtDate(state.updatedAt || '')}`;
-      const isStale = state.updatedAt && (Date.now() - new Date(state.updatedAt).getTime() > 14 * 24 * 3600 * 1000);
-      if (isStale) updateLabel.classList.add('is-stale');
-
-      const cards = LAYERS.map(l => {
-        const status = layerState(l.id);
-        const updated = layerUpdatedAt(l.id);
-        const slug = album.slug || (state.albumSlug) || 'album';
-        return `
-          <article class="layer-card" data-status="${status}">
-            <span class="num">${fmtNum(l.id)}</span>
-            <h3>${escapeHtml(l.name)}</h3>
-            <span class="status-badge">${STATUS_LABEL[status] || status}</span>
-            <div class="meta">${updated ? `updated ${fmtDate(updated)}` : 'no timestamp'}</div>
-            <a class="open-link" href="${escapeHtml('../music/' + encodeURIComponent(slug) + '/' + slugForLayer(l.id, slug))}" target="_blank" rel="noopener">open layer →</a>
-          </article>`;
-      }).join('');
-
-      const progressSegs = LAYERS.map(l => `<span class="seg ${layerState(l.id)}" title="${STATUS_LABEL[layerState(l.id)] || layerState(l.id)}"></span>`).join('');
-      const summary = `${done} of 12 layers complete · ${counts['in-progress']} in progress · ${counts['blocked']} blocked · ${counts['todo']} todo`;
-
-      const next = state.nextAction;
-      const nextHtml = next ? `
-        <div class="next-action">
-          <span class="arrow">→</span>
-          <div class="body">
-            <h3>NEXT ACTION · ${escapeHtml((next.for || 'user').toUpperCase())}</h3>
-            <p>${escapeHtml(next.text || '')}</p>
-            ${next.link ? `<p><code>${escapeHtml(next.link)}</code></p>` : ''}
-          </div>
-        </div>` : '';
-
-      body.innerHTML = `
-        <section class="meta-bar" aria-label="Album summary">
-          <dl>
-            <div><dt>Artist</dt><dd>${escapeHtml(album.artist || '—')}</dd></div>
-            <div><dt>Album</dt><dd>${escapeHtml(album.title || '—')}</dd></div>
-            <div><dt>Scope</dt><dd>${escapeHtml(album.scope || '—')}</dd></div>
-            <div><dt>Genre</dt><dd>${escapeHtml(album.genre || '—')}</dd></div>
-            <div><dt>Slug</dt><dd><code>${escapeHtml(album.slug || '—')}</code></dd></div>
-            <div><dt>Schema</dt><dd><code>${escapeHtml(state.schemaVersion || '—')}</code></dd></div>
-          </dl>
-        </section>
-
-        <section class="progress-section" aria-label="Pipeline progress">
-          <h2>PROGRESS</h2>
-          <div class="progress-bar" role="img" aria-label="${summary}">
-            ${progressSegs}
-          </div>
-          <div class="progress-summary">${escapeHtml(summary)}</div>
-        </section>
-
-        ${nextHtml}
-
-        <section aria-label="Pipeline layers">
-          <h2 class="layers-h2">LAYERS</h2>
-          <div class="layers-grid">
-            ${cards}
-          </div>
-        </section>
-
-        <p style="text-align:center; margin-top:2rem; font-family:var(--mono); font-size:0.72rem; color:var(--ink-soft);">
-          reading from <code>${escapeHtml(source)}</code> · polling every ${POLL_MS / 1000}s
-        </p>
-      `;
-    };
-
-    const slugForLayer = (id, albumSlug) => {
-      const map = {
-        1: 'README.md',
-        2: 'lyrics',
-        3: 'music',
-        4: 'cover-art',
-        5: 'spotify/SPOTIFY-DISTRIBUTION-PACKAGE.md',
-        6: 'press/PRESS-KIT.md',
-        7: 'social/SOCIAL-ROLLOUT-PLAN.md',
-        8: 'merch/TOUR-AND-MERCH.md',
-        9: 'videos/VIDEO-CONCEPTS.md',
-        10: 'press/podcast-interview.mp3',
-        11: 'music/tag-manifest.json',
-        12: 'lyrics-lrc',
-      };
-      return map[id] || '';
-    };
-
-    const escapeHtml = (s) => String(s || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-
-    const renderEmpty = (reason) => {
-      body.innerHTML = `
-        <section class="empty-state">
-          <h2>No active album yet</h2>
-          <p>${escapeHtml(reason)}</p>
-          <a class="button" href="./intake.html">Open intake form →</a>
-        </section>
-      `;
-      titleEl.textContent = 'Album Pipeline · empty';
-      subtitleEl.textContent = 'No active album state yet.';
-      updateText.textContent = '— · —';
-      updateLabel.classList.add('is-error');
-    };
-
-    const tryLoad = async () => {
-      const paths = await candidateStatePaths();
-      for (const p of paths) {
-        const data = await fetchJson(p);
-        if (data) {
-          render(data, p);
-          return;
-        }
-      }
-      renderEmpty('Open intake.html to start a new project, or drop an existing album into music/<slug>/ and the dashboard will pick it up.');
-    };
-
-    tryLoad();
-    setInterval(tryLoad, POLL_MS);
-  </script>
-<script src="/site/themes.js" defer></script>
-<script src="/site/header-player.js"></script>
 </body>
 </html>

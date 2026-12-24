@@ -1,0 +1,16 @@
+{
+  "name": "Sonic Sounds",
+  "slug": "sonic-sounds",
+  "kind": "app",
+  "stage": "05",
+  "focus": "Rust and WebAssembly studio with a local server, SQLite albums and the cassette player.",
+  "boilerplate": {
+    "repo": "LegendaryLionMan/legendarylionman-webapp-boilerplate",
+    "version": "2.0.0",
+    "revision": "c8952012a6b888d02f28276f7af75995f1f89bc2",
+    "verified": false,
+    "adoption": "partial",
+    "compared_at": "2026-12-24",
+    "details": "docs/MIGRATION.md#boilerplate-modules"
+  }
+}

@@ -8,5 +8,8 @@
     "AGPL-3.0-only",
     "SSPL-1.0"
   ],
-  "ignore_packages": []
+  "ignore_packages": [],
+  "update_ecosystems": [
+    "cargo"
+  ]
 }

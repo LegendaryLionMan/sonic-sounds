@@ -1,445 +1,244 @@
-# sonic-sounds · Technical Implementation Reference
+# Sonic Sounds: technical reference
 
-> The complete architecture of Sonic Sounds v0.3.0 (Mixtape '85 era),
-> from the database schema through the HTTP layer and MiniMax `mmx`
-> multimodality to the frontend studio. This is the developer-facing
-> companion to the [User Manual](USER_MANUAL.md).
-
-**Last updated:** 2026-12-08 (v0.3.0)
+This document describes the program for people who change it. To use it, read the [User Manual](USER_MANUAL.md). To see what changed from version 0.5.4, read [MIGRATION.md](MIGRATION.md).
 
 ---
 
-## 1. Architecture overview
+## 1. Overview
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                    sonic-sounds v3.4 daemon                         │
-│                                                                     │
-│  ┌─────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌─────────┐ │
-│  │ db layer│  │ handlers │  │  runner  │  │ sweepers │  │ static  │ │
-│  │ SQLite  │←→|  Quart   │←→| build    │←→| 5       │←→| site/   │ │
-│  │ WAL     │  │ blueprints│  | runner  │  | daemon   │  | files   │ │
-│  └─────────┘  └──────────┘  └──────────┘  └──────────┘  └─────────┘ │
-│       ↑              ↑                            ↑                │
-│       │              │                            │                │
-│   albums.db     /api/*                     .meta/daemon.log    OneDrive│
-│                                                ↑               canonical│
-└──────────────────────────────────────────────────────────────────┘
-                                            │
-                                            └─ runs every 5min-1h
-                                                (idle_pause, wal_checkpoint,
-                                                 quota, mirror, log_rotate)
+One program, `sonic-sounds`, serves the interface, keeps the data and runs the builds. It listens on `127.0.0.1:8765`.
+
+```text
+browser                              sonic-sounds (one process)
+┌──────────────────────┐   HTTP    ┌─────────────────────────────────────┐
+│ site/*.html, *.css   │ ────────► │ crates/studio  routes, files, CLI   │
+│ site/boot.js         │           │ crates/core    data, builds, tasks  │
+│ sonic_web_bg.wasm    │ ◄──────── │                                     │
+└──────────────────────┘   JSON    └──────┬───────────┬───────────┬──────┘
+                                       SQLite      album       mmx, ffmpeg
+                                       (WAL)       folders     (processes)
 ```
 
-### 1.1 Process model
-
-Single daemon process per sonic-sounds project. Bound to `127.0.0.1:8765` by default. Background threads:
-
-- **5 sweeper threads** (idle_pause / wal_checkpoint / quota / mirror / log_rotate)
-- **HTTP server** (Hypercorn + Quart)
-- **Singleton lock** at `.meta/daemon.lock` — only one daemon per project
+| Crate | Contents |
+|---|---|
+| `crates/core` | Database, albums, builds, MiniMax, mastering, tags and maintenance. No HTTP and no browser, so every part has unit tests. |
+| `crates/studio` | The `sonic-sounds` program: HTTP routes, served files, start and stop, command line. |
+| `crates/web` | The interface, compiled to WebAssembly. Pure logic is separate from browser calls and has native tests. |
+| `crates/tools` | Development commands. They are not in the package. |
 
 ---
 
-## 2. Database layer (`db/`)
+## 2. Data
 
-### 2.1 Tables (15 total)
+### 2.1 Tables
 
-| Table | Purpose | Key columns |
-|---|---|---|
-| `artists` | Musical artists | `id` (slug), `name`, `persona`, `formed_year` |
-| `albums` | Album records | `id`, `title`, `primary_artist_id`, `status`, `cover_path`, `runtime_min`, `isrc`, `m09_sonic_dna` |
-| `tracks` | Per-album tracks | `id` (`<album>:<num>`), `album_id`, `track_num`, `title`, `duration_sec`, `mp3_path` |
-| `assets` | Cover art, posters, lyrics, etc. | `id`, `album_id`, `kind`, `path`, `mime`, `width`, `height`, `size_bytes`, `sha256` |
-| `album_sessions` | Build sessions per album | `id` (UUID), `album_id`, `status`, `last_activity_at`, `closed_at` |
-| `events` | Chat / build / quota / system events | `id`, `session_id` (nullable), `album_id`, `role`, `kind`, `payload_json` |
-| `decisions` | Locked concept-brief answers | `id`, `album_id`, `code` (M01-M09, R09-R14, E15-E21), `tier`, `answer`, `locked_at` |
-| `build_jobs` | Build runner jobs | `id`, `album_id`, `layer_id` (01-12), `status`, `output_path`, `elapsed_sec`, `exit_code` |
-| `album_briefs` | Locked concept brief JSON | `album_id`, `brief_json`, `locked_decisions_json`, `sonic_dna_json` |
-| `lyrics` | Per-track lyrics (md + lrc) | `track_id`, `format`, `content`, `checksum` |
-| `quota_snapshots` | mmx quota history | `model_kind`, `interval_pct`, `interval_remaining_ms`, `raw_json` |
+| Table | Contents |
+|---|---|
+| `artists`, `albums`, `tracks`, `assets` | The catalogue. A track ID is `<album>:<number>`. |
+| `album_sessions` | Work sessions. At most three are open at once. |
+| `events` | Chat, build, quota and system messages. `session_id` is empty for builds without a session. |
+| `decisions`, `album_briefs` | Answers of the 26-question intake and the locked sonic DNA. |
+| `build_jobs` | One row per album and layer, with state, attempts, output and exit code. |
+| `lyrics`, `generation_manifests`, `quota_snapshots`, `audit_log` | Lyrics, provenance of the tracks, MiniMax quota and changes. |
 
-### 2.2 Connection pool
+### 2.2 Connections
 
-`db/connection.py` provides a **per-thread** SQLite connection cache. Each thread gets one cached connection. Critical pattern:
-
-```python
-from db.connection import open_db, close_db
-conn = open_db()  # cached per-thread
-try:
-    cur = conn.execute(...)
-    conn.commit()  # WAL mode, busy_timeout=5000ms
-finally:
-    close_db()  # pops from cache (not just closes)
-```
-
-The cache MUST be cleared between tests (`close_all()` in `setUp`/`asyncSetUp`) to avoid `database is locked` race conditions.
+Each request opens its own connection and drops it at the end (`crates/core/src/db/mod.rs`). The database uses WAL mode, foreign keys and a wait of 5 seconds for locks. Writes that read first take the write lock at once with `db::transaction`, so two requests cannot both see a free place.
 
 ### 2.3 Migrations
 
-`src/db/migrations/` directory with sequentially numbered SQL files (tracked in git):
+`crates/core/migrations/` holds numbered SQL files, and `MIGRATIONS` in `db/migrations.rs` lists them. The daemon applies the pending ones when it starts.
 
-```
-001_initial_schema.sql      (initial 12 tables, FKs, indexes)
-002_build_jobs_runner_columns.sql  (output_path, elapsed_sec, exit_code)
-003_events_session_nullable.sql    (nullable session_id for global build events)
-```
+- Each migration runs in one transaction. A failure leaves the tables and the version as they were.
+- The program copies a database that already has data before it changes it. The copy has `before-migration` in its name.
+- A second run changes nothing.
 
-Migrations are auto-applied at daemon startup via `db/migrations.run_migrations()`. `001` is generated from `db/schema.sql` on first run (the "bootstrap").
+### 2.4 Backup and restore
+
+`sonic-sounds backup` copies the database through SQLite, so the copy includes what is still in the WAL file and is consistent while the daemon works. `sonic-sounds restore FILE` checks the copy, keeps the current database next to it and then replaces it. Do not copy the `.db` file by hand while the daemon runs.
 
 ---
 
-## 3. HTTP layer (`build/`)
+## 3. HTTP
 
-### 3.1 Blueprints
+| Module | Routes |
+|---|---|
+| `api/albums.rs` | `/api/albums*`, `/api/tracks/{id}/lyrics`, vault inventory and files, `quick-create`, `finalize`, `reopen`, `archive` |
+| `api/sessions.rs` | `/api/sessions*`: open, pause, resume, complete, touch, idle hours |
+| `api/events.rs` | `/api/events*`, `/api/sessions/{id}/events*` |
+| `api/decisions.rs` | `/api/decisions*` and the lists of a session and an album |
+| `api/build.rs` | `/api/build/invoke`, `/api/build/jobs*` |
+| `api/intake.rs` | `/api/intake/submit`, `/api/intake/brief*` |
+| `api/files.rs` | `/`, `/site/*`, `/assets/*`, `/api/audio/{id}`, `/api/assets/{id}`, covers, `/api/health`, `/api/mmx/status` |
 
-| Blueprint | Module | Routes |
+The responses are the same as in version 0.5.4. `crates/studio/tests/parity.rs` replays 199 requests recorded with that version and lists every accepted difference with its reason.
+
+### 3.1 Files
+
+- `/site/` and `/assets/` serve only files inside those folders. The path is decoded, checked and resolved, so `..`, drive letters, links and null bytes cannot leave them.
+- Audio, covers and other files are read in parts. `Range` answers `206` with `Content-Range`, and an impossible range answers `416` with the size.
+- A track is found in this order: album folder of `SONIC_SOUNDS_ALBUMS_ROOT`, `SONIC_SOUNDS_ALBUM_CANONICAL`, then `~/OneDrive/Hermes/albums/`.
+
+### 3.2 Headers
+
+The program answers `403` to a request with a `Host` that is not this computer, and to a change with the `Origin` of another website. A page open in another tab cannot use the studio or start paid work.
+
+Every response has `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and a content security policy. The policy accepts scripts from this server only. It also accepts the fonts of `fonts.googleapis.com` and `fonts.gstatic.com`. Without a network, the pages use the fonts of the system.
+
+---
+
+## 4. Builds
+
+`pipeline-deps.json` defines the 12 layers. A layer runs after the layers it depends on, and a layer with approval waits for it.
+
+| Layer | Action | Approval |
 |---|---|---|
-| `albums_bp` | `handlers_albums.py` | `/api/albums*` (CRUD + finalize + reopen + archive + drilldowns) |
-| `sessions_bp` | `handlers_sessions.py` | `/api/sessions*` (CRUD + lifecycle + drilldowns) |
-| `events_bp` | `handlers_events.py` | `/api/events` (list with `?session=` or `?album=`, create) |
-| `decisions_bp` | `handlers_decisions.py` | `/api/decisions*` (CRUD with PATCH semantics) |
-| `build_bp` | `handlers_build.py` | `/api/build/*` (invoke + jobs + cancel) |
-| `intake_bp` | `handlers_intake.py` | `/api/intake/submit` + `/api/intake/brief*` |
+| `01_brief` | manual | no |
+| `02_lyrics_drafts` | `music.generate` | yes |
+| `03_lyrics_finalize` | `music.generate` | yes |
+| `04_vocal_recordings` | `music.generate` | no |
+| `05_instrumental` | `music.generate` | no |
+| `06_cover_art` | `image.generate` | yes |
+| `07_cassette_sticker` | `image.generate` | no |
+| `08_audio_mastering` | manual | no |
+| `09_metadata_isrc` | manual | yes |
+| `10_distribution` | manual | no |
+| `11_press_kit` | manual | yes |
+| `12_finalize` | manual | yes |
 
-### 3.2 Static handlers (in `build/serve.py:create_app`)
+A manual layer writes a `MANUAL.md` with what a person has to do.
 
-| Route | Handler | Notes |
+### 4.1 One job, one payment
+
+1. `POST /api/build/invoke` creates or reuses the job of that album and layer.
+2. The program claims the job in one transaction. A second request for a running job gets `409` and starts nothing.
+3. The program records `build_started`, runs the action, then records `build_succeeded` or `build_failed`.
+4. A failed generation is not repeated. The one exception is exit code 6 of `mmx`, a transport error, which gets a second try after 30 seconds, as in version 0.5.4.
+5. Jobs that were running when the program stopped become `failed` at the next start, and can be run again.
+
+### 4.2 MiniMax
+
+All calls go through `crates/core/src/mmx.rs`. It finds `mmx` in `SONIC_SOUNDS_MMX_CMD`, in `PATH`, then in the npm folder. Each call has a time limit, and the program stops the whole process tree when the limit passes or the daemon ends. A queued job can be cancelled. Music goes to `SONIC_SOUNDS_MUSIC_API_URL` if it is set. Models older than `music-3.0` are refused. The studio, the library and the player work without `mmx` and without keys.
+
+### 4.3 Finalizing
+
+`crates/core/src/finalize.rs` measures each track with FFmpeg, normalises it in a second pass (−14 LUFS and −1 dBTP by default) and writes ID3v2.4 tags with the cover. It then writes `loudness-report.json` and marks the album as `done`. FFmpeg and FFprobe are external programs.
+
+---
+
+## 5. Maintenance tasks
+
+`crates/core/src/sweepers.rs` starts one thread per task.
+
+| Task | Every | What it does |
 |---|---|---|
-| `/site/<path>` | `site_static` | `send_file` from `PROJ_ROOT/site/`. 403 on path traversal. |
-| `/assets/<path>` | `assets_static` | `send_file` from `PROJ_ROOT/assets/`. |
-| `/api/audio/<track_id>` | `audio_range` | `send_file(conditional=True, mimetype='audio/mpeg')`. OneDrive fallback chain (5 candidates). |
-| `/api/albums/<id>/cover` | `album_cover` | Stream cover art JPEG with OneDrive fallback chain. |
+| `idle_pause` | 5 min | Pauses sessions without activity for 12 hours |
+| `wal_checkpoint` | 15 min | Moves the WAL file into the database |
+| `quota` | 5 min | Stores the MiniMax quota |
+| `mirror` | 60 min | Copies new and changed album files to the mirror. Never deletes |
+| `log_rotate` | 5 min | Starts a new log above 10 MB |
 
-### 3.3 Health endpoint
+### 5.1 Start and stop
 
-`GET /api/health` returns:
-
-```json
-{
-  "status": "ok",
-  "timestamp": "2026-09-02T19:46:33Z",
-  "subsystems": {
-    "audio": "ok (range support)",
-    "build_runner": "ok",
-    "db": "ok",
-    "http": "ok",
-    "static": "ok",
-    "sweepers": "ok"
-  },
-  "counts": {
-    "active_sessions": 1,
-    "done_albums": 0,
-    "paused_sessions": 0,
-    "quota_remaining": {},
-    "total_albums": 1,
-    "total_tracks": 10
-  }
-}
-```
-
-The 6 subsystems gate daemon readiness — `200 ok` only when ALL are `ok`.
+- `.meta/daemon.lock` holds the process ID. A second daemon with the same lock refuses to start. A lock left by a process that no longer exists is replaced.
+- On Windows the program checks the process with `OpenProcess`. It never sends a signal to find out.
+- `Ctrl+C` and `SIGTERM` end the requests, the running build and the tasks, then remove the lock.
 
 ---
 
-## 4. Build runner (`src/build/runner.py` + `src/build/invoke.py` + `src/sonic_sounds/mmx.py`)
+## 6. Interface
 
-### 4.1 Per-thread SQLite advisory lock
+The pages are plain HTML and CSS. `site/boot.js` applies the saved theme and loads the WebAssembly module, which starts the page named in `data-page`.
 
-`build/lock.py` provides `acquire(album_id)` / `release(album_id)`:
+| Module | Contents |
+|---|---|
+| `player/state.rs` | Rules of the player: order, repeat, shuffle, A/B, volume, speed, sleep timer, saved record |
+| `player/view.rs`, `player/mod.rs` | Markup, `<audio>` element, keyboard and panels |
+| `pages/*.rs` | One module per page |
+| `themes.rs` | The six themes and the picker |
+| `dom.rs`, `text.rs` | Browser calls, and text without browser calls |
 
-```python
-def acquire(album_id: str, *, timeout: float = 30.0) -> str:
-    """Returns the lock token (UUID). Raises LockTimeout after `timeout`."""
-    conn = open_db()
-    try:
-        # Per-thread conn — `BEGIN IMMEDIATE` is the SQLite advisory lock.
-        # Cross-thread serialization is enforced by SQLite's database-level
-        # write lock (only one writer at a time).
-        deadline = time.monotonic() + timeout
-        while True:
-            try:
-                conn.execute("BEGIN IMMEDIATE")
-                # Insert into build_locks with PK = album_id; blocks on conflict.
-                conn.execute(
-                    "INSERT OR ROLLBACK INTO build_locks (album_id, ...) VALUES (?, ...)",
-                    (album_id, ...))
-                conn.commit()
-                return _token
-            except sqlite3.OperationalError as e:
-                if "database is locked" in str(e) and time.monotonic() < deadline:
-                    time.sleep(0.1); continue
-                raise LockTimeout(album_id, timeout)
-    finally:
-        close_db()
-```
+A page has one `<audio>` element, in the header player. Every play button of every page drives it, so two tracks cannot sound at once. The player keeps the track, place, volume, repeat and shuffle in `localStorage`. Changing pages reloads the player at the same place.
 
-### 4.2 MiniMax `mmx` 1.0.31+ invocation (`src/sonic_sounds/mmx.py`)
+### 6.1 JavaScript
 
-`src/build/invoke.py` delegates to `src/sonic_sounds/mmx.py`, resolving `mmx` portably (`SONIC_SOUNDS_MMX_CMD` → `shutil.which` → npm global path) and dispatching across `text.chat` (`MiniMax-M3.1-Flash` / `MiniMax-M4`), `image.generate` (`MiniMax-H3-Image`), `video.generate` (`MiniMax-H3`), `speech.synthesize` (`speech-2.8-hd`), `speech.transcribe` (`asr-1.0`), `vision.describe`, `search.query`, and `music.generate` (`music-3.0` guard). Windows newline escaping and `rc=6` transport retries are centralized in `mmx.py`.
+| File | Why it is not Rust |
+|---|---|
+| `site/boot.js` (23 lines) | A page cannot load WebAssembly without JavaScript. The theme must be there before the first paint, to avoid a flash. |
+| `site/wasm/sonic_web.js` | Written by `wasm-bindgen` in each build. It connects the module to the browser and is not in the repository. |
 
-### 4.3 Job lifecycle
+The browser tests in `crates/tools` also send short expressions to Chromium to read the page. They are not part of the product.
 
-```
-queue_job(album_id, layer_id)
-        ↓
-build_runner.run_job(job_id, output_base)
-        ├─ acquire build_lock(album_id)
-        ├─ mark_running
-        ├─ db_events.create_event(session_id=None, kind='log', payload={phase: build_started, job_id, layer_id})
-        ├─ if mmx_action is None: write MANUAL.md + mark_succeeded
-        ├─ else: invoke_music(...) + write output_path + mark_succeeded or mark_failed
-        ├─ db_events.create_event(... phase=build_succeeded, output_path, elapsed_sec)
-        └─ release lock
-```
+### 6.2 Studio data
 
-### 4.4 The 12 pipeline layers
-
-Per `pipeline-deps.json`:
-
-| # | layer_id | mmx_action | Approval required |
-|---|---|---|---|
-| 01 | 01_brief | None (manual) | No |
-| 02 | 02_lyrics_drafts | music.generate | Yes |
-| 03 | 03_lyrics_finalize | music.generate | Yes |
-| 04 | 04_vocal_recordings | music.generate | Yes |
-| 05 | 05_instrumental | music.generate | Yes |
-| 06 | 06_cover_art | image.generate | Yes |
-| 07 | 07_cassette_sticker | image.generate | Yes |
-| 08 | 08_audio_mastering | None (manual) | No |
-| 09 | 09_metadata_isrc | None (manual) | No |
-| 10 | 10_distribution | None (manual) | No |
-| 11 | 11_press_kit | None (manual) | No |
-| 12 | 12_finalize | None (manual) | No |
-
-The studio UI displays the first 9 layers (01-09). The remaining 3 (10-12) are admin-only and accessible via `POST /api/build/invoke` with `synchronous=true`.
-
----
-
-## 5. The 5 sweepers (`sweepers/`)
-
-| Sweeper | Interval | Action |
-|---|---|---|
-| `idle_pause` | 5 min | `db/sessions.idle_hours() >= 12h` → `pause_session()` |
-| `wal_checkpoint` | 15 min | `PRAGMA wal_checkpoint(TRUNCATE)` |
-| `quota` | 5 min | `mmx_quota_show` via MCP or CLI fallback → `INSERT INTO quota_snapshots` |
-| `mirror` | 1h | Walk `albums/` → OneDrive with md5 verification |
-| `log_rotate` | 5 min | `.meta/daemon.log` size > 10MB → rotate to `.1` |
-
-The `sweepers/__init__.py:start_all()` spawns one daemon thread per sweeper. `stop_all()` signals via a `threading.Event` and joins with timeout.
-
----
-
-## 6. The HTTP audio + cover OneDrive fallback chain
-
-Per plan v3.4 R10, the canonical album location is `~/OneDrive/Hermes/albums/<album_id>/`. But the daemon runs from `<project_root>` and the seed (`db/seed.py:ALBUM_CANONICAL`) stores paths relative to the canonical. The fallback chain in both audio and cover handlers:
-
-```python
-# build/serve.py — audio_range / album_cover
-album_id = row["album_id"]
-canonical = Path.home() / "OneDrive" / "Hermes" / "albums" / album_id
-candidates = [
-    PROJ_ROOT / rel_path,                                  # 1. local (dev)
-    PROJ_ROOT / "music" / Path(rel_path).name,              # 2. local basename
-    canonical / rel_path,                                   # 3. OneDrive canonical
-    canonical / "music" / Path(rel_path).name,              # 4. OneDrive + basename
-]
-```
-
-This pattern lets devs work without OneDrive (candidates 1+2) AND supports production deployments where the canonical is the source of truth.
-
----
-
-## 7. Frontend (`site/`)
-
-### 7.1 Pages
-
-| Page | Module(s) | Source data |
-|---|---|---|
-| `/site/index.html` | (static landing) | none |
-| `/site/intake.html` | 922-line Editorial Zine era form, 26 questions | `POST /api/intake/submit` |
-| `/site/albums.html` | + `albums.js` + `albums.module.css` | `GET /api/albums` (decorated with track_count) |
-| `/site/library.html` | + `library.js` | `GET /api/albums` |
-| `/site/studio.html` | + `studio.js` + `studio.module.css` | many endpoints, see below |
-| `/site/dashboard.html` | (mostly static) | none |
-
-### 7.2 The studio.js data flow
+The studio page asks for everything when it opens and every 15 seconds, and for new events every 2 seconds while a session is open.
 
 ```mermaid
 sequenceDiagram
-    participant Browser
-    participant studio.js
-    participant API
-
-    Note over Browser,API: URL ?session=ID preselects
-    Browser->>studio.js: DOMContentLoaded
-    studio.js->>studio.js: read URLSearchParams, set currentSessionId
-    studio.js->>studio.js: refresh() every 15s
-
-    loop Every 15s (or focus)
-        studio.js->>API: GET /api/sessions
-        studio.js->>API: GET /api/albums/<id>
-        studio.js->>API: GET /api/albums/<id>/tracks
-        studio.js->>API: GET /api/albums/<id>/assets
-        studio.js->>API: GET /api/sessions/<id>/events?limit=100
-        studio.js->>API: GET /api/events?album=<id>&limit=200
-        studio.js->>API: GET /api/sessions/<id>/decisions
-        studio.js->>API: GET /api/albums/<id>/cover  (image)
-        API-->>studio.js: JSON rows
-        studio.js->>studio.js: renderPipeline / renderTracks / renderEvents / ...
+    participant Page
+    participant Daemon
+    Page->>Daemon: GET session, album, tracks, assets, events, decisions, jobs
+    Daemon-->>Page: JSON
+    loop Every 2 s with an open session
+        Page->>Daemon: GET /api/sessions/{id}/events?since_id=N
+        Daemon-->>Page: new events
     end
-
-    Note over Browser,API: pollEvents() every 2s
-    loop Every 2s (when session active)
-        studio.js->>API: GET /api/sessions/<id>/events?since_id=N
-        API-->>studio.js: new events
-        studio.js->>studio.js: append to events[], renderEvents()
-    end
-
-    Note over Browser,API: User clicks [INVOKE]
-    Browser->>studio.js: click .pipe-invoke[data-layer=8]
-    studio.js->>studio.js: optimistic update layerJobs[8]={status:'todo'}
-    studio.js->>studio.js: renderPipeline()
-    studio.js->>API: POST /api/build/invoke {album_id, layer_id: '08_audio_mastering', synchronous: true}
-    API-->>studio.js: {job_id, status: 'done', output_path}
-    studio.js->>studio.js: layerJobs[8]={status: 'done', job_id}
-    studio.js->>studio.js: renderPipeline()
-    studio.js->>studio.js: refresh()
+    Page->>Daemon: POST /api/build/invoke
+    Daemon-->>Page: job with its final state
 ```
 
-Summary of the `studio.js` flow:
-1. On `DOMContentLoaded`, `studio.js` reads `?session=` from the URL and polls `/api/sessions`, `/api/albums/<id>`, tracks, assets, events, decisions, and cover artwork every 15 seconds.
-2. While a session is active, `pollEvents()` fetches incremental updates via `/api/sessions/<id>/events?since_id=N` every 2 seconds.
-3. Clicking `[INVOKE]` on a layer sets an optimistic `todo` state, posts to `/api/build/invoke`, updates the cell to `done` on completion, and triggers `refresh()`.
-
-### 7.3 Cache-busting
-
-Each `<script src>` uses a `?v=dayNN` query param to bust the browser cache:
-
-```html
-<script src="/site/studio.js?v=day11"></script>
-<script src="/site/albums.js?v=day11"></script>
-<script src="/site/library.js?v=day11"></script>
-```
-
-Bump on every change.
+1. The page loads the session in `?session=`, or the most recent one.
+2. It asks for events after the last one it has, and adds them to the list.
+3. When you run a layer, the page shows it as queued at once. The answer then gives its final state.
 
 ---
 
-## 8. Tests (`tests/`)
+## 7. Tests
 
-### 8.1 Coverage
+| Command | What it checks |
+|---|---|
+| `cargo test --locked --workspace` | Rules, database, builds, tags, HTTP parity, daemon life cycle, page logic and tools |
+| `cargo run -p sonic-tools -- e2e` | 30 suites with the real daemon and Chromium on `127.0.0.1:8793` |
+| `cargo run -p sonic-tools -- e2e --package dist` | The same with the unpacked archive, outside the repository |
+| `cargo run -p sonic-tools -- screenshots --sweep DIR` | Every page at six sizes, to look at or to compare |
+| `cargo run -p sonic-tools -- bench` | Start, memory, first audio byte and seek |
 
-```
-tests/test_albums.py            # db.albums CRUD
-tests/test_build_runner.py      # build/lock + build/invoke + build/runner (26 tests)
-tests/test_build_jobs.py        # db.build_jobs lifecycle
-tests/test_cli.py               # cli.py entry point
-tests/test_decisions.py         # db.decisions + PATCH semantics
-tests/test_events.py            # db.events + handler (list_events_by_album)
-tests/test_finalize.py          # scripts/finalize_album + /finalize + /reopen
-tests/test_handlers_albums.py   # /api/albums* HTTP contract
-tests/test_handlers_build.py    # /api/build/* HTTP contract (Day 7)
-tests/test_handlers_decisions.py
-tests/test_handlers_events.py
-tests/test_handlers_events_extra.py
-tests/test_handlers_intake.py   # /api/intake/* HTTP contract (Day 9, 9 tests)
-tests/test_handlers_sessions.py
-tests/test_integration_day5.py
-tests/test_intake.py            # db.album_briefs + handler (Day 9, 20 tests)
-tests/test_library_audio.py     # audio Range support + OneDrive fallback (5 tests)
-tests/test_mirror.py            # verify_mirror md5 (Day 12, 9 tests)
-tests/test_pipeline.py          # pipeline-deps.json schema validation
-tests/test_queries.py           # dashboard queries
-tests/test_regressions.py       # 26 regression tests
-tests/test_serve.py             # serve.py core
-tests/test_sessions.py          # db.sessions lifecycle
-tests/test_singleton_signals.py # singleton lock
-tests/test_sweepers.py          # sweepers (Day 8, 16 tests)
-build/test_connection.py        # db.connection
-build/test_serve.py             # build.serve handler tests
-build/test_singleton.py
-```
+The tests make their own database, albums and sounds in a temporary folder whose name has spaces and accents. `fake-mmx`, a small program in `crates/studio/src/bin/`, stands in for MiniMax. The tests never read personal albums, use keys or call paid services.
 
-Total: **385 passing + 2 skipped** (the skipped are async-lock edge cases documented in the code). The 4-suite e2e runner (`python e2e/run_all.py`) adds another 159 verifications across UX contract, Day 13-14 surfaces, Playwright, and the JS lint guard.
+The browser suites cover these areas:
 
-### 8.2 Test isolation pattern
+| Area | Checks |
+|---|---|
+| Daemon | Served files, API contract, sessions limit, security headers, paths outside the site, audio ranges, response times |
+| Layout | Six sizes from 360 to 1440 px and landscape, no sideways scroll, targets of 44 px, one player |
+| Access | Contrast in six themes, names and headings, keyboard, visible focus, reduced motion, print |
+| Player | Seven controls, shortcuts, jumps, seeking in a 90-second MP3, loop, speed, sleep timer, place kept between pages |
+| Pages | Quick create, studio, guide, album and gallery, workspace, library, intake, dashboard, daemon gone, module missing |
 
-Every test class uses one of these patterns:
-
-```python
-class TestX(unittest.IsolatedAsyncioTestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.tmpdir, cls.tempdb = _isolate_tempdb()
-        migrations.bootstrap_initial_migration(cls.tempdb)
-        migrations.run_migrations(cls.tempdb)
-
-    def setUp(self):
-        # Per-thread SQLite connection cache holds write locks across tests.
-        # Clear it before every test.
-        from db.connection import close_all
-        close_all()
-```
-
-`close_all()` (called in `setUp`) clears the per-thread connection cache. Without it, the next test's `BEGIN IMMEDIATE` blocks on the previous test's still-open transaction.
+These are Chromium windows with the size of a phone or tablet. They are not physical devices.
 
 ---
 
-## 9. Configuration
+## 8. Settings
 
-### 9.1 Environment variables
-
-| Var | Default | Purpose |
+| Variable | Default | Purpose |
 |---|---|---|
-| `SONIC_SOUNDS_DB_PATH` | `.meta/sonic-sounds.db` | SQLite database path |
-| `SONIC_SOUNDS_LOCK_PATH` | `.meta/daemon.lock` | Singleton lock file |
-| `SONIC_SOUNDS_LOG_PATH` | `.meta/daemon.log` | Daemon log |
-| `SONIC_SOUNDS_MMX_CMD` | auto-resolved (`mmx`) | mmx CLI override |
-| `SONIC_SOUNDS_MUSIC_API_URL` | (unset) | Optional open-weights MiniMax-Music3 HTTP endpoint |
-| `SONIC_SOUNDS_E2E_BASE` | `http://127.0.0.1:8793` | Daemon URL for e2e tests |
-| `PYTHONPATH` | `src` (in `e2e/run_all.py`) | Resolved automatically via `pip install -e .` and `tests/conftest.py` |
-
-### 9.2 .gitignore
-
-`.meta/`, `__pycache__/`, `albums/`, `*.mp3`, `*.jpg`, `cover-art/`, `merch/`, `posters/`, `lyrics/`, `lyrics-lrc/`, `videos/`. The OneDrive canonical at `~/OneDrive/Hermes/albums/<id>/` is the source of truth — the project-local copies are rebuildable.
-
----
-
-## 10. Day-by-day commit history
-
-| Day | Commit | Scope |
-|---|---|---|
-| 0 | pre-existing | Editorial Zine era (legacy) |
-| 1-5 | pre-existing | Tokens, schema, daemon, albums, sessions, events, decisions |
-| 6 | `a76f99d` | build runner (lock + invoke + runner) + 26 tests |
-| 7 | `0442d67` | HTTP build handler + studio `[invoke]` button + 17 tests |
-| 8 | `4d95b19` | 5 sweepers + health subsystem wiring + 16 tests |
-| 9 | `5a98b4a` | intake handler + album_briefs + 20 tests |
-| 10 | `b0eb21b` (1) | library + audio player + 4 tests |
-| 11 | `b0eb21b` (2) | finalize + reopen + 9 tests |
-| 12 | `35484a6` | mirror verification + Playwright e2e + 9 tests |
-| (polish) | `2990a5e` | Playwright build event + defensive `_report` |
-| (polish) | `4c13118` | cleanup stray `hlh/` in teardown |
-| 13 | `3e9acb2` | cover art endpoint + interactive guide overlay + README + USER_MANUAL + TECHNICAL (Day 13 docs sweep) |
-| (polish) | `0d1d2c8` | docs/assets/screenshots/ directory + README |
-| (polish) | `3cc2797` | USER_MANUAL §7.5 Screenshots section |
-| (audio) | `443a036` | audio handler OneDrive fallback |
-| (UI) | `493f186` | cover art renders + track_count |
-| (guide) | `329dd99` | 7 tests for the interactive guide |
-| 14 | `33e99b6` | **fix(studio): regression guard for `$(...).forEach` JS bug** |
-| (polish) | `84bb972` | ignore `/.agents/` (skill mirror, not in git) |
-| (e2e) | `fd77dc7` | **4-suite e2e runner + Day 13-14 surface coverage** |
+| `SONIC_SOUNDS_ROOT` | found from the program | Folder with `site/` and `pipeline-deps.json` |
+| `SONIC_SOUNDS_DB_PATH` | `.meta/sonic-sounds.db` | Database |
+| `SONIC_SOUNDS_ALBUMS_ROOT` | `albums/` | Album folders |
+| `SONIC_SOUNDS_LOCK_PATH` | `.meta/daemon.lock` | Lock of the daemon |
+| `SONIC_SOUNDS_LOG_PATH` | `.meta/daemon.log` | Log |
+| `SONIC_SOUNDS_MIRROR_DIR` | `~/OneDrive/Hermes/Agents/planning/sonic-sounds` | Target of the mirror task |
+| `SONIC_SOUNDS_ALBUM_CANONICAL` | `~/OneDrive/Hermes/albums/Half-Light-Hours` | Media of the example album |
+| `SONIC_SOUNDS_MMX_CMD` | found in `PATH` | MiniMax program |
+| `SONIC_SOUNDS_MUSIC_API_URL` | none | Server for `music-3.0` |
+| `SONIC_SOUNDS_E2E_PORT` | `8793` | Port of the browser tests |
+| `CHROME_BIN` | found on the system | Browser for the tests |
 
 ---
 
-## 11. Roadmap (Days 13+)
+## 9. Package
 
-Per plan v3.4 §G zero open questions, all 12 days shipped. Future work:
+`cargo run -p sonic-tools -- package` writes `dist/sonic-sounds-<version>-<system>-<processor>` (`.zip` on Windows, `.tar.gz` elsewhere) and its SHA-256. The archive has the program, the built interface, the manual and the licences of the crates in use. It takes files only from version control, so databases, albums, logs and keys cannot get in.
 
-- **Real-time cursor** (multi-user collaboration)
-- **AI-suggested next layer** (predict which layer the user wants)
-- **Audio fingerprinting** (auto-detect BPM, key from MP3)
-- **DAW integration** (Ableton Live bridge via OSC)
-- **Press kit generator** (M11 layer)
-- **OneDrive real-time sync** (replace the hourly mirror with FileSystemWatcher)
+[AGENTS.md](../AGENTS.md#versioning-and-releases-any-harness) describes the releases.

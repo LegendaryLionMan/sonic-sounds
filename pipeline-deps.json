@@ -2,7 +2,7 @@
   "version": "1.0",
   "description": "Album-studio build pipeline dependencies. Each day depends on the completion of prior days. Per Q29c (v3.2 §6), each layer carries 6 fields: id, display_name, depends_on[], approval_required, mmx_action, output_table.",
   "version_date": "2026-08-09",
-  "schema_note": "Per PLAN-2026-07-28-v3.2 §6 (Q29c) + v3.4 patch (2026-08-09): approval_required, mmx_action, output_table are now in pipeline-deps.json. db/pipeline.py reads depends_on; the other 3 fields drive Day 4-7 handlers + Day 6 build runner.",
+  "schema_note": "Per PLAN-2026-07-28-v3.2 §6 (Q29c) + v3.4 patch (2026-08-09): approval_required, mmx_action, output_table are now in pipeline-deps.json. crates/core/src/db/pipeline.rs reads them.",
   "days": [
     {
       "id": "01_brief",

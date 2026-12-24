@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sonic-sounds · library</title>
+<script src="/site/boot.js"></script>
+<link rel="modulepreload" href="/site/wasm/sonic_web.js">
+<link rel="preload" href="/site/wasm/sonic_web_bg.wasm" as="fetch" type="application/wasm" crossorigin>
 <meta name="description" content="The cassette wall. Every album you've made, with their track counts and runtimes.">
 <meta property="og:title" content="sonic-sounds · library">
 <meta property="og:description" content="The cassette wall. Every album you've made, with their track counts and runtimes.">
@@ -24,14 +27,15 @@
 <link rel="stylesheet" href="/site/library.css">
 <link rel="stylesheet" href="/site/library-player.css">
 <link rel="stylesheet" href="/site/header-player.css">
+<link rel="stylesheet" href="/site/common.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Bebas+Neue&family=Caveat:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
-<body>
+<body data-page="library">
 <nav class="topbar">
   <span class="crumb">sonic-sounds<b> / library</b></span>
-  <span class="pill"><span class="dot"></span> 1 ALBUM · 10 TRACKS</span>
-  <span class="grow"></span><a class="command" href="/site/workspace.html" style="text-decoration:none;">⚡ Workspace</a><span data-theme-mount class="theme-picker-host"></span>
-  <button class="command">⌘K</button>
+  <span class="pill"><span class="dot"></span> <span id="library-count">loading…</span></span>
+  <span class="grow"></span><a class="command" href="/site/workspace.html">⚡ Workspace</a><span data-theme-mount class="theme-picker-host"></span>
+  <button type="button" class="command" data-open-keys aria-label="Keyboard shortcuts" title="Keyboard shortcuts">⌘K</button>
 </nav>
 
 <main class="shell-page">
@@ -46,30 +50,16 @@
   <div id="library-player-mount" aria-live="polite"></div>
 
   <section class="shell-page">
-    <p class="eyebrow">/albums · 1</p>
+    <p class="eyebrow" id="albums-eyebrow">/albums</p>
     <h2 style="font-family: var(--display); font-size: var(--fs-xl);">your collection</h2>
-    <div class="shell-grid">
-      <article class="card shell">
-        <img src="/api/albums/half-light-hours/cover" alt="Half-Light Hours cover" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 8px;">
-        <p class="eyebrow">2026 · DREAM-FOLK · 10 TRACKS · 37 MIN</p>
-        <h3>Maren Sol · Half-Light Hours</h3>
-        <p>The flagship single-album Mixtape '85 launch. 10 tracks, ID3v2.3, ISRCs tagged.</p>
-        <a class="btn" href="/site/studio.html">▷ Open studio</a>
-      </article>
-    </div>
+    <div class="shell-grid" id="shell-grid"></div>
   </section>
 </main>
 
 <footer class="footer">
   <div class="health"><span class="dot"></span> daemon · 127.0.0.1:8765</div>
-  <div class="quota"><span>general</span><div class="bar"><div class="fill" style="width: 73%"></div></div></div>
-  <div class="quota"><span>video</span><div class="bar"><div class="fill" style="width: 88%"></div></div></div>
   <span class="grow"></span>
-  <span>1 album · 10 tracks · 1.1 GB</span>
+  <span id="library-total">—</span>
 </footer>
-<script src="/site/library.js"></script>
-<script src="/site/library-player.js"></script>
-<script src="/site/themes.js" defer></script>
-<script src="/site/header-player.js"></script>
 </body>
 </html>

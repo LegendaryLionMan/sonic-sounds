@@ -2,127 +2,123 @@ name: tests
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
   pull_request:
-    branches: [master]
-  # Started by auto-release.yml on release/vX.Y.Z (pull requests opened with GITHUB_TOKEN
-  # start no workflows, but the required checks still have to pass).
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-jobs:
-  unit:
-    name: unit (pytest)
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.11", "3.12", "3.13"]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install system deps
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq libsqlite3-0
-      - name: Install package & test deps
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[test]"
-      - name: Run pytest
-        run: |
-          python -m pytest tests/ -x --tb=short -q
-        env:
-          SONIC_SOUNDS_E2E_BASE: http://127.0.0.1:8793
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
-  e2e-advanced:
-    name: e2e advanced
-    runs-on: ubuntu-latest
-    needs: unit
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rust:
+    name: rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          python-version: "3.12"
-      - name: Install deps
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+      - name: Install FFmpeg
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[test]"
-          python -m playwright install --with-deps chromium
-          sudo apt-get install -y --no-install-recommends ffmpeg
-      - name: Seed & start daemon
-        env:
-          SONIC_SOUNDS_DB_PATH: .meta/e2e.db
-          SONIC_SOUNDS_ALBUM_CANONICAL: ${{ runner.temp }}/Half-Light-Hours
-        run: |
-          # The real album media only exists on the author's machine and the
-          # seed records audio/assets only for files it finds, so build a tiny
-          # fixture album first (used by both the seed and the daemon).
-          python e2e/make_fixture_album.py "$SONIC_SOUNDS_ALBUM_CANONICAL"
-          python -m db.seed --db .meta/e2e.db --force
-          python -m build.serve --host 127.0.0.1 --port 8793 &
-          for i in $(seq 1 20); do
-            if curl -sf http://127.0.0.1:8793/api/health > /dev/null; then
-              exit 0
-            fi
-            sleep 0.5
-          done
-          echo "daemon failed to start"
-          tail -50 .meta/daemon.log || true
-          exit 1
-      - name: Run advanced E2E suite
-        run: |
-          python e2e/test_advanced.py
-        env:
-          SONIC_SOUNDS_E2E_BASE: http://127.0.0.1:8793
-      - name: Upload screenshots on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
+          if [ "$RUNNER_OS" = Windows ]; then
+            choco install ffmpeg --no-progress -y
+          else
+            sudo apt-get update -q
+            sudo apt-get install -yq --no-install-recommends ffmpeg
+          fi
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+      - run: cargo build --locked --release
+      - name: Build the interface
+        run: cargo run --locked --release -p sonic-tools -- web
+      - name: Make the package
+        run: cargo run --locked --release -p sonic-tools -- package
+      - name: Check the package outside the checkout with a browser
+        run: cargo run --locked --release -p sonic-tools -- e2e --package dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-screenshots
-          path: |
-            ${{ github.workspace }}/.meta/
-          if-no-files-found: ignore
+          name: package-${{ runner.os }}
+          path: dist/
+          if-no-files-found: error
           retention-days: 7
+      - name: Keep the test tools for the clean system
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tools-Linux
+          path: |
+            target/release/sonic-tools
+            target/release/fake-mmx
+          if-no-files-found: error
+          retention-days: 7
+
+  clean-system:
+    name: package on a system without Python or Rust
+    needs: rust
+    runs-on: ubuntu-latest
+    container: debian:testing-slim
+    timeout-minutes: 20
+    steps:
+      - name: Install FFmpeg and Chromium
+        run: |
+          apt-get update -q
+          apt-get install -yq --no-install-recommends ffmpeg chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: "{package,tools}-Linux"
+          merge-multiple: true
+      - name: Run the published archive
+        run: |
+          for name in python python3 cargo rustc; do
+            if command -v "$name"; then echo "::error::$name is installed"; exit 1; fi
+          done
+          chmod +x sonic-tools fake-mmx
+          ./sonic-tools e2e --package .
 
   hygiene:
     name: security & css audit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          python-version: "3.12"
+          persist-credentials: false
+          fetch-depth: 0
+      - run: rustup toolchain install stable --profile minimal
       - name: Versions are bumped only by the release workflow
         # Any harness, LLM or person: describe changes in the pull request; the version is
-        # bumped by .github/workflows/auto-release.yml after the merge. Only the workflow's
-        # own release/vX.Y.Z pull requests (github-actions[bot]) skip this.
-        if: >-
-          github.event_name == 'pull_request' &&
-          !(github.event.pull_request.user.login == 'github-actions[bot]' &&
-            startsWith(github.head_ref, 'release/v'))
+        # bumped by .github/workflows/auto-release.yml after the merge. The command lets
+        # only the workflow's own release/vX.Y.Z pull requests change it.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: cargo run --locked -p sonic-tools -- release guard --base "$BASE"
+      - name: Secrets, ignored files and unsafe patterns
+        run: cargo run --locked -p sonic-tools -- security --offline --fail-on high
+      - name: Dependency policy
+        run: cargo run --locked -p sonic-tools -- deps --offline
+      - name: Documentation, pages and skills
         run: |
-          git fetch -q --depth=1 origin "$GITHUB_BASE_REF"
-          python tools/auto_release.py guard --base FETCH_HEAD
-      - name: Security secret scan
-        run: |
-          python tools/security_audit.py
-          python tools/security_gate.py --profile webapp --offline --fail-on high
-      - name: Check documentation links & accessible visuals
-        run: |
-          python tools/check_documentation.py
-          python tools/check_documentation.py --advisory >> "$GITHUB_STEP_SUMMARY" || true
-      - name: Audit CSS for hardcoded colors
-        run: |
-          python scripts/css_audit.py | tee css-audit.txt
-      - name: Upload audit report
-        uses: actions/upload-artifact@v4
+          cargo run --locked -p sonic-tools -- docs
+          cargo run --locked -p sonic-tools -- docs --advisory >> "$GITHUB_STEP_SUMMARY"
+      - name: Colours outside the theme tokens
+        run: cargo run --locked -p sonic-tools -- css | tee css-audit.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: css-audit
           path: css-audit.txt

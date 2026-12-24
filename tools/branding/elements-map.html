@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workspace elements map</title>
+<style>
+  body { margin: 0; width: 1280px; background: #0a0c12; color: #94a3b8; font: 14px/1.4 "Segoe UI", Arial, sans-serif; }
+  header { padding: 16px 28px; }
+  h1 { margin: 0 0 4px; font-size: 22px; color: #f0c53c; }
+  p { margin: 0; }
+  .screen { position: relative; height: 800px; }
+  .screen img { display: block; width: 1280px; height: 800px; }
+  .screen b { position: absolute; border: 2px solid; }
+  .screen b span, li::before {
+    display: grid; place-items: center; width: 26px; height: 26px; border-radius: 13px;
+    background: #0d111c; border: 2px solid currentcolor; font-weight: 700; font-size: 14px;
+  }
+  .screen b span { position: absolute; top: 6px; right: 6px; }
+  ol { list-style: none; margin: 0; padding: 16px 28px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; counter-reset: part; }
+  li { display: flex; gap: 10px; align-items: center; color: #e2e8f0; }
+  li::before { counter-increment: part; content: counter(part); flex: none; }
+  .one { color: #2dd8f0; } .two { color: #f25cb0; } .three { color: #f0c53c; } .four { color: #4caf50; }
+  li span { color: #e2e8f0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sonic Sounds · workspace elements map</h1>
+  <p>The four areas of the workspace at 1280 × 800.</p>
+</header>
+<div class="screen">
+  <img src="{image}" alt="Workspace with the numbered areas listed below">
+  {boxes}
+</div>
+<ol>
+  <li class="one"><span>Header player: cassette, seven controls, time, volume, speed and panels</span></li>
+  <li class="two"><span>Left rail: quick create, views 1 to 4, albums and themes</span></li>
+  <li class="three"><span>Centre: 12 layers and tracks, create deck or album vault</span></li>
+  <li class="four"><span>Right inspector: selected track, lyrics and activity</span></li>
+</ol>
+</body>
+</html>

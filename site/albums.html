@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sonic-sounds · albums · mixtape '85</title>
+<script src="/site/boot.js"></script>
+<link rel="modulepreload" href="/site/wasm/sonic_web.js">
+<link rel="preload" href="/site/wasm/sonic_web_bg.wasm" as="fetch" type="application/wasm" crossorigin>
 <meta name="description" content="Browse the sonic-sounds album library. Open one to read its 12-layer build pipeline.">
 <meta property="og:title" content="sonic-sounds · albums · mixtape '85">
 <meta property="og:description" content="Browse the sonic-sounds album library. Open one to read its 12-layer build pipeline.">
@@ -24,8 +27,9 @@
 <link rel="stylesheet" href="/site/modals.css">
 <link rel="stylesheet" href="/site/decision-form.css">
 <link rel="stylesheet" href="/site/header-player.css">
+<link rel="stylesheet" href="/site/common.css">
 </head>
-<body>
+<body data-page="albums">
 <div class="wrap">
 
   <nav class="topbar">
@@ -34,8 +38,10 @@
     <span class="grow"></span>
     <a class="cmd" href="/site/workspace.html" style="text-decoration:none;">⚡ Workspace</a>
     <button class="cmd" id="new-album-btn">+ NEW ALBUM</button>
-    <span data-theme-mount class="theme-picker-host"></span><button class="cmd">⌘K</button>
+    <span data-theme-mount class="theme-picker-host"></span><button type="button" class="cmd" data-open-keys aria-label="Keyboard shortcuts" title="Keyboard shortcuts">⌘K</button>
   </nav>
+
+  <main>
 
   <header class="hero">
     <div class="hero-text">
@@ -78,6 +84,7 @@
       <div class="empty-card"><p class="hand">No albums yet. The first one sets the tone.</p></div>
     </div>
   </section>
+  </main>
 
   <footer class="footer">
     <div class="health"><span class="dot"></span> daemon · <span id="daemon-host">127.0.0.1:8765</span></div>
@@ -89,16 +96,16 @@
 
 <!-- ============== NEW ALBUM MODAL ============== -->
 <div class="modal-backdrop" id="new-album-modal" hidden>
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="new-album-title">
     <header class="modal-head">
       <p class="eyebrow">/new · create album</p>
-      <h3>new album</h3>
-      <button class="modal-close" id="modal-close-btn" aria-label="Close">×</button>
+      <h3 id="new-album-title">new album</h3>
+      <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close">×</button>
     </header>
     <form id="new-album-form" class="modal-body">
       <label class="field">
         <span class="field-label">ID <em>· slug, lowercase, no spaces</em></span>
-        <input type="text" name="id" required pattern="[a-z0-9-]+" placeholder="e.g. midnight-room" aria-label="Album slug (lowercase, hyphens)">
+        <input type="text" name="id" required pattern="[a-z0-9\-]+" placeholder="e.g. midnight-room" aria-label="Album slug (lowercase, hyphens)">
       </label>
       <label class="field">
         <span class="field-label">TITLE</span>
@@ -116,7 +123,7 @@
         <span class="field-label">RUNTIME <em>· minutes</em></span>
         <input type="number" name="runtime_min" min="1" max="200" value="40" aria-label="Total runtime in minutes">
       </label>
-      <div class="form-error" id="form-error" hidden></div>
+      <div class="form-error" id="form-error" role="alert" hidden></div>
       <div class="modal-actions">
         <button type="button" class="cta-secondary" id="modal-cancel-btn">Cancel</button>
         <button type="submit" class="cta-primary">Create album</button>
@@ -125,8 +132,5 @@
   </div>
 </div>
 
-<script src="/site/albums.js"></script>
-<script src="/site/themes.js" defer></script>
-<script src="/site/header-player.js"></script>
 </body>
 </html>

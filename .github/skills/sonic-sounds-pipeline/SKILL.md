@@ -1,19 +1,20 @@
 ---
 name: sonic-sounds-pipeline
-description: Work safely on the Sonic Sounds 12-layer SQLite album pipeline, Quart daemon blueprints, and zero-build frontend.
+description: Work safely on the Sonic Sounds 12-layer SQLite album pipeline, daemon routes, and WebAssembly interface.
 ---
 
 # Sonic Sounds Pipeline Workflow
 
-1. **Architecture**:
-   - `src/build/serve.py` creates the Quart ASGI app and registers 6 blueprints (`albums`, `sessions`, `events`, `decisions`, `build`, `intake`), redirecting `/` to the unified 3-pane workspace (`/site/workspace.html`).
-   - `src/sonic_sounds/storage.py` manages the canonical 12-folder Maren Sol (`Half-Light-Hours`) album vault, dual-root asset resolution, `/api/albums/quick-create`, `/api/albums/<id>/storage`, and `/api/tracks/<id>/lyrics`.
-   - `src/db/connection.py` manages per-thread SQLite WAL connections; always pair `open_db()` with `close_db()` inside `_run()` thread wrappers.
-   - `src/db/pipeline.py` enforces the 12-layer DAG declared in `pipeline-deps.json` and tracked migrations in `src/db/migrations/`.
-2. **After DB or Handler Edits**:
-   - Run `python -m pytest tests/ -q`.
-   - Never break per-test `SONIC_SOUNDS_DB_PATH` or `SONIC_SOUNDS_ALBUMS_ROOT` isolation (avoid binding `db.*` functions at module top level inside `src/build/serve.py` routes).
-3. **After UI Edits (`site/`)**:
-   - Primary workspace lives in `site/workspace.{html,css,js}` (keeping `studio.html`, `albums.html`, `library.html`, `intake.html` compatible).
-   - Preserve the 6 themes in `site/themes.css` (0 hardcoded hex colors outside `:root`), the `78×46` clean cassette visual, and transport order `⟲ ⏮ ▷ ⏭ ⟳ ↻ 🔀`.
-   - Run `python scripts/css_audit.py` and `python e2e/run_all.py`.
+1. **Where things are**:
+   - `crates/studio/src/api/` has one module per group of routes. Each handler opens its own database connection on a worker thread. `/` opens the workspace.
+   - `crates/core/src/storage.rs` manages the 12-folder album, its files and the lyrics.
+   - `crates/core/src/db/` has the tables, the numbered migrations and the 12 layers of `pipeline-deps.json`.
+   - `crates/core/src/runner.rs` runs one job, from claim to final state.
+2. **After you change the database or a route**:
+   - Run `cargo test --locked --workspace`.
+   - `crates/studio/tests/parity.rs` compares the answers with version 0.5.4. If you change an answer on purpose, add it to `DEVIATIONS` with the reason.
+   - Tests use a temporary database and temporary albums. Keep it so.
+3. **After you change the interface**:
+   - The logic is in `crates/web`, the pages and styles in `site/`. Build with `cargo run -p sonic-tools -- web`.
+   - Keep the six themes, the clean `78×46` cassette and the order `⟲ ⏮ ▷ ⏭ ⟳ ↻ 🔀`.
+   - Run `cargo run -p sonic-tools -- css` and `cargo run -p sonic-tools -- e2e`.

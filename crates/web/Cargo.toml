@@ -1,0 +1,27 @@
+[package]
+name = "sonic-web"
+description = "Browser interface of Sonic Sounds, compiled to WebAssembly"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+js-sys = "0.3"
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "AddEventListenerOptions", "Blob", "BlobPropertyBag", "CssStyleDeclaration", "CustomEvent", "CustomEventInit",
+    "Document", "DomRect", "DomTokenList", "Element", "Event", "EventTarget", "FocusOptions", "Headers", "History",
+    "HtmlAnchorElement", "HtmlAudioElement", "HtmlButtonElement", "HtmlCollection", "HtmlElement",
+    "HtmlFormElement", "HtmlImageElement", "HtmlInputElement", "HtmlMediaElement", "HtmlMetaElement",
+    "HtmlSelectElement", "HtmlTextAreaElement", "KeyboardEvent", "Location", "MediaQueryList", "MouseEvent",
+    "NodeList", "Request", "RequestCache", "RequestInit", "Response", "ScrollBehavior", "ScrollIntoViewOptions",
+    "ScrollLogicalPosition", "Storage", "Touch", "TouchEvent", "TouchList", "Url", "UrlSearchParams", "Window",
+    "console",
+] }

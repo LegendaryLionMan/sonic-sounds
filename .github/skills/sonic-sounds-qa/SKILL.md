@@ -1,14 +1,16 @@
 ---
 name: sonic-sounds-qa
-description: Run unit tests, Playwright E2E suites, QA screenshot capture, CSS audits, and secret scans before releasing Sonic Sounds.
+description: Run unit tests, browser tests, QA screenshot capture, CSS audits, and secret scans before releasing Sonic Sounds.
 ---
 
 # Sonic Sounds QA & Release Checklist
 
-1. **Unit & HTTP Integration**: `python -m pytest tests/ -q` (includes `tests/test_storage_and_workspace.py`; must pass with 0 failures).
-2. **Full 5-Suite E2E + Playwright**: `python e2e/run_all.py` (must print `OVERALL: PASS`).
-3. **Deterministic Visual QA**: `python tools/qa_capture.py` (captures `workspace.html` Studio/Create/Vault + Library + Themes into `qa_screenshots/*.png` and regenerates `docs/studio-elements-map.png` with zero console/page errors).
-4. **Hygiene & Security**:
-   - `python tools/security_audit.py` (0 secrets, exit 0)
-   - `python scripts/css_audit.py`
-   - Verify `CHANGELOG.md` is valid UTF-8 with 0 NUL bytes and `git status` has no stray `.meta/*.db*` or heavy media staged.
+1. **Code**: `cargo fmt --all -- --check`, `cargo clippy --locked --workspace --all-targets -- -D warnings`, `cargo test --locked --workspace`.
+2. **Browser**: `cargo run -p sonic-tools -- web`, then `cargo run -p sonic-tools -- e2e`. Use `--only NAME` for one suite, and `SONIC_SOUNDS_HEADED=1` to see the browser.
+3. **Package**: `cargo run -p sonic-tools -- package`, then `cargo run -p sonic-tools -- e2e --package dist`. It tests the archive outside the repository.
+4. **Pictures**: `cargo run -p sonic-tools -- screenshots` takes the pictures of `qa_screenshots/` and `docs/` again. Look at them before you commit.
+5. **Documents and security**:
+   - `cargo run -p sonic-tools -- docs`
+   - `cargo run -p sonic-tools -- css`
+   - `cargo run -p sonic-tools -- security --offline --fail-on high`
+   - `git status` shows no database, log or album media.

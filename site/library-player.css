@@ -25,7 +25,7 @@
 .lib-player-meta { min-width: 0; }
 .lib-player-eyebrow {
   font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase;
-  color: var(--muted-foreground, #8a8f98);
+  color: var(--ink-soft);
   margin: 0 0 4px;
 }
 .lib-player-title {
@@ -34,7 +34,7 @@
 }
 .lib-player-sub {
   font-size: 0.85rem; margin: 0;
-  color: var(--muted-foreground, #8a8f98);
+  color: var(--ink-soft);
 }
 
 /* Tracklist */
@@ -45,9 +45,9 @@
 }
 .lib-track {
   display: grid;
-  grid-template-columns: 28px 28px 1fr auto;
+  grid-template-columns: 28px 44px minmax(0, 1fr) auto;
   gap: 12px; align-items: center;
-  padding: 8px 4px;
+  padding: 0 4px;
   border-bottom: 1px solid var(--border, rgba(255,255,255,0.04));
   cursor: pointer;
   transition: background var(--t-fast, 120ms) ease;
@@ -55,23 +55,23 @@
 .lib-track:hover { background: rgba(255,255,255,0.04); }
 .lib-track.is-current {
   background: rgba(120,180,255,0.08);
-  color: var(--accent, #84c8ff);
+  color: var(--accent);
 }
-.lib-track:focus-visible { outline: 2px solid var(--accent, #84c8ff); outline-offset: -2px; }
-.lib-track-num { font-variant-numeric: tabular-nums; opacity: 0.55; }
+.lib-track:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lib-track-num { font-variant-numeric: tabular-nums; color: var(--ink-soft); }
 .lib-track-play {
   background: transparent;
   border: 1px solid var(--border, rgba(255,255,255,0.18));
   color: inherit;
   border-radius: 999px;
-  width: 26px; height: 26px;
+  width: 44px; height: 44px;
   display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer;
   font-size: 0.85em;
 }
 .lib-track-play:hover { background: rgba(255,255,255,0.08); }
 .lib-track-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lib-track-dur { font-variant-numeric: tabular-nums; opacity: 0.6; font-size: 0.9em; }
+.lib-track-dur { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-size: 0.9em; }
 
 /* Controls */
 .lib-controls { padding-top: 14px; }
@@ -85,7 +85,7 @@
 .lib-time {
   font-variant-numeric: tabular-nums;
   font-size: 0.78em;
-  color: var(--muted-foreground, #8a8f98);
+  color: var(--ink-soft);
   text-align: center;
 }
 .lib-seek {
@@ -94,28 +94,28 @@
   background: transparent;
   width: 100%;
   cursor: pointer;
-  height: 22px;
+  height: 44px;
 }
 .lib-seek::-webkit-slider-runnable-track {
   height: 4px;
-  background: rgba(255,255,255,0.12);
+  background: var(--rule-strong);
   border-radius: 2px;
 }
 .lib-seek::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 14px; height: 14px;
-  background: var(--accent, #84c8ff);
+  background: var(--accent);
   border-radius: 50%;
   margin-top: -5px;
 }
 .lib-seek::-moz-range-track {
   height: 4px;
-  background: rgba(255,255,255,0.12);
+  background: var(--rule-strong);
   border-radius: 2px;
 }
 .lib-seek::-moz-range-thumb {
   width: 14px; height: 14px;
-  background: var(--accent, #84c8ff);
+  background: var(--accent);
   border-radius: 50%;
   border: 0;
 }
@@ -130,47 +130,46 @@
   color: inherit;
   border-radius: 8px;
   padding: 6px 10px;
-  min-width: 36px;
+  min-width: 44px;
   cursor: pointer;
   font-size: 1rem;
   line-height: 1;
 }
 .lib-btn:hover { background: rgba(255,255,255,0.08); }
 .lib-playpause {
-  background: var(--accent, #84c8ff);
-  color: #0b0d10;
+  background: var(--accent);
+  color: var(--accent-fg);
   border-color: transparent;
   font-weight: 600;
 }
 .lib-playpause:hover { filter: brightness(1.05); }
 .lib-vol {
   appearance: none; -webkit-appearance: none;
-  width: 90px; height: 4px;
-  background: rgba(255,255,255,0.12);
-  border-radius: 2px;
+  width: 90px; height: 44px;
+  background: linear-gradient(var(--rule-strong), var(--rule-strong)) center / 100% 4px no-repeat;
   cursor: pointer;
 }
 .lib-vol::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 12px; height: 12px;
-  background: var(--accent, #84c8ff);
+  background: var(--accent);
   border-radius: 50%;
 }
 .lib-vol::-moz-range-thumb {
   width: 12px; height: 12px;
-  background: var(--accent, #84c8ff);
+  background: var(--accent);
   border-radius: 50%;
   border: 0;
 }
 
 .lib-player-empty {
   text-align: center;
-  color: var(--muted-foreground, #8a8f98);
+  color: var(--ink-soft);
   padding: 32px;
 }
 
 @media (max-width: 560px) {
   .lib-player-head { gap: 12px; }
   .lib-player-cover { width: 72px; height: 72px; flex-basis: 72px; }
-  .lib-track { grid-template-columns: 24px 24px 1fr auto; gap: 8px; }
+  .lib-track { grid-template-columns: 24px 44px minmax(0, 1fr) auto; gap: 8px; }
 }

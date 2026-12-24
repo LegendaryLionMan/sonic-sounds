@@ -13,9 +13,9 @@ A 1-2 sentence summary. The diff will tell the rest.
 
 ## How did you verify it?
 
-- [ ] Manual visual check (CDP + screenshot)
-- [ ] Tests pass (`python -m pytest`)
-- [ ] E2E pass (`python e2e/run_all.py`)
+- [ ] Manual visual check (browser + screenshot)
+- [ ] Tests pass (`cargo test --locked --workspace`)
+- [ ] E2E pass (`cargo run -p sonic-tools -- e2e`)
 - [ ] No new warnings / console errors
 - [ ] Theme switching still works (6 themes verified)
 - [ ] Keyboard shortcuts still work (15 shortcuts verified)
@@ -26,7 +26,7 @@ If this is visual, attach before/after. **Required** for any UI change.
 
 ## AGENTS.md & docs update
 
-If you added/changed a behavior, did you also update [AGENTS.md](../AGENTS.md) and matching docs in `docs/`? Run `python tools/check_documentation.py` before opening the PR.
+If you added/changed a behavior, did you also update [AGENTS.md](../AGENTS.md) and matching docs in `docs/`? Run `cargo run -p sonic-tools -- docs` before opening the PR.
 
 ## Breaking changes
 

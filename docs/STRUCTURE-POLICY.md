@@ -1,9 +1,9 @@
 # sonic-sounds Structure Policy
 
-**Status:** Updated 2026-12-08 (v0.3.0 Casio-inspired `src/` + `albums/` + `archive/` layout)
+**Status:** Updated 2026-12-24 (Rust workspace in `crates/`)
 **Owner:** Francisco (LegendaryLionMan)
 
-This document records the canonical layout conventions for **Sonic Sounds**. See `AGENTS.md` for the live quick-start architecture summary.
+This document records where things go in **Sonic Sounds**. [AGENTS.md](../AGENTS.md) has the short version.
 
 ---
 
@@ -11,32 +11,39 @@ This document records the canonical layout conventions for **Sonic Sounds**. See
 
 ```
 sonic-sounds/
-├── AGENTS.md                          ← AI agent quick-start & invariants
-├── README.md                          ← project overview & visual gallery
-├── CHANGELOG.md                       ← semantic release history
-├── SECURITY.md                        ← threat model & secret-audit instructions
-├── pyproject.toml                     ← package metadata & dependencies
-├── pipeline-deps.json                 ← 12-layer DAG definition
-├── .gitignore                         ← keeps runtime DBs & heavy media out of git
-│
-├── src/                               ← Python package root (installed via pip install -e .)
-│   ├── sonic_sounds/                  ← paths.py, mmx.py (1.0.31+), package entry
-│   ├── build/                         ← Quart ASGI daemon, blueprints, runner, singleton
-│   ├── db/                            ← SQLite WAL connection, schema.sql, tracked migrations/, seed
-│   ├── sweepers/                      ← 5 background health threads
-│   └── cli.py                         ← CLI verb surface (serve, status, invoke, finalize, doctor)
-│
-├── site/                              ← zero-build HTML/CSS/JS frontend + 6 themes
-├── scripts/                           ← mastering, ID3 tagging, drift guard, CSS/HTML audits
-├── tests/                             ← unit + HTTP integration test suite
-├── e2e/                               ← 5-layer E2E orchestrator + Playwright + advanced suites
-├── tools/                             ← render_branding.py, qa_capture.py, security_audit.py
-├── qa_screenshots/                    ← deterministic Playwright UI/theme captures
-├── docs/                              ← USER_MANUAL.md, TECHNICAL.md, DESIGN.md, WRITING-GUIDE.md, VISUAL-GUIDE.md, GLOSSARY.md, header-banner.png
-├── intake-data/                       ← 26-question schema (schema.json)
-├── albums/                            ← local album outputs (media binaries gitignored)
-└── archive/                           ← historical planning, sandboxes, and design assets (gitignored)
+├── Cargo.toml, Cargo.lock      ← workspace, version and exact dependencies
+├── pipeline-deps.json          ← the 12 layers and their order
+├── project-status.json         ← origin of the modules taken from the boilerplate
+├── crates/
+│   ├── core/                   ← data, albums, builds, MiniMax, mastering, tasks; migrations/
+│   ├── studio/                 ← the `sonic-sounds` program: HTTP, files, command line; tests/
+│   ├── web/                    ← the interface, compiled to WebAssembly
+│   └── tools/                  ← `sonic-tools`: build, browser tests, audits, package, releases
+├── site/                       ← pages, styles, six themes, boot.js; wasm/ is generated
+├── intake-data/                ← 26-question schema
+├── docs/                       ← manuals and pictures
+├── qa_screenshots/             ← pictures of the pages, made by `sonic-tools screenshots`
+├── tools/                      ← settings of the tools and the pages the pictures come from
+├── .agents/skills/             ← instructions for agents; .github/skills/ is an identical copy
+├── .github/                    ← workflows, templates, contributing guide
+├── albums/                     ← local album folders (media is not in version control)
+├── archive/                    ← old planning and design files (not in version control)
+├── dist/, target/              ← generated (not in version control)
+└── .meta/                      ← database, lock and log (not in version control)
 ```
+
+### 1.1 Phases
+
+The boilerplate numbers its folders by phase. This project keeps its own folders, and the phases map to them.
+
+| Phase | Boilerplate folder | Here |
+|---|---|---|
+| 00 Research | `00. Research/` | `archive/`, `planning/` of each album |
+| 01 Planning | `01. Planning/` | GitHub issues, `docs/STRUCTURE-POLICY.md`, `CHANGELOG.md` |
+| 02 Design | `02. Design/` | `docs/DESIGN.md`, `docs/UX-ARCHITECTURE.md`, `site/themes/DESIGN.md`, `tools/branding/` |
+| 03 Testing | `03. Testing/` | `crates/*/tests`, `crates/tools/src/e2e/`, `qa_screenshots/`, `docs/TECHNICAL.md` section 7 |
+| 04 Documentation | `04. Documentation/` | `docs/`, `README.md` |
+| 05 Release | `05. Release/` | `.github/workflows/`, `tools/release.json`, `CHANGELOG.md`, `dist/` |
 
 ---
 
@@ -49,7 +56,7 @@ sonic-sounds/
 | Current plan | `planning/PLAN-2026-07-28-v3.2.md` | Single, dated, versioned |
 | Schema | `intake-data/schema.json` | Single file |
 | Template | `concept-briefs/TEMPLATE.md` | Single file |
-| Design doc | `DESIGN.md` (root) | Single file |
+| Design doc | `docs/DESIGN.md` | Single file |
 | README | `README.md` (root) | Single file |
 | Structure policy | `docs/STRUCTURE-POLICY.md` | This file |
 
@@ -83,8 +90,8 @@ prototype's own folder.
 
 ### R6. Don't commit the noise.
 
-The `.gitignore` blocks `__pycache__/`, `.od-skills/`, `.placeholder` files,
-`*.pyc`, OS junk. If you find yourself wanting to commit a file that the
+The `.gitignore` blocks `target/`, `dist/`, `site/wasm/`, `.meta/`, `.od-skills/` and
+OS junk. If you find yourself wanting to commit a file that the
 `.gitignore` is blocking, ask "is this a build artifact?" — if yes, don't commit it.
 
 ### R7. Project mirror is byte-verified (NOT the album canonical).
@@ -107,28 +114,26 @@ cd "$PROJ" && find . -type f -not -path "./.git/*" -not -path "./.od-skills/*" \
 done
 ```
 
-### R8. Canonical scripts live in `scripts/` (NEW v2.2).
+### R8. Album tools are commands of `sonic-sounds`.
 
-As of v0.4.0, canonical helper scripts live at `scripts/`. Per-album prompt mirrors live inside each album workspace under `albums/<slug>/prompts/` or `albums/<slug>/scripts/prompts/` (managed via `src/sonic_sounds/storage.py`).
+They work on the album folder you give them. Album prompts live inside each album, under `albums/<slug>/prompts/` or `albums/<slug>/scripts/prompts/`.
 
-| Script | Purpose | Per-album inputs | Per-album outputs |
+| Command | Purpose | Reads | Writes |
 |---|---|---|---|
-| `lyrics-to-lrc.py` | Lyrics → LRC synced lyrics | `<album>/lyrics/*.md`, `<album>/music/*.mp3` | `<album>/lyrics-lrc/*.lrc` |
-| `tag-album.py` | ID3v2.3 metadata + cover art | `<album>/music/*.mp3`, `<album>/cover-art/*.jpg` | (mutates MP3s in place) |
-| `generation-manifest.py` | Per-track build manifest (NEW v2.2) | `<album>/music/*.mp3`, `<album>/scripts/prompts/*.md` | `<album>/music/*.generation-manifest.json` |
-| `check-sonic-drift.py` | Build-time drift guard (NEW v2.2) | intake JSON's M09_sonicDNA, manifests | exit 0/1/2 |
+| `sonic-sounds lrc` | Synced lyrics | `lyrics/*.md`, `music/*.mp3` | `lyrics-lrc/*.lrc` |
+| `sonic-sounds tag` | ID3 tags and cover | `music/*.mp3`, `cover-art/*.jpg` | The MP3 files |
+| `sonic-sounds manifest` | Origin of each track | `music/*.mp3`, `scripts/prompts/*.md` | `music/*.generation-manifest.json` |
+| `sonic-sounds lock-brief` | Lock the sonic DNA | Intake file | Intake file |
+| `sonic-sounds drift` | Compare with the locked sonic DNA | Intake file, manifests | Nothing. Exit code 0, 1 or 2 |
 
-**Contract:** every `mmx music generate` call MUST be followed by
-`scripts/generation-manifest.py`. Every regen MUST be preceded by
-`scripts/check-sonic-drift.py`. These are not optional — they're the
-studio's defense against silent sonic pivots (see `planning/2026-08-03/
-twenty-two-as-exercise-retro.md` for the failure mode they prevent).
+**Contract:** run `sonic-sounds manifest` after each music generation. Run
+`sonic-sounds drift` before you generate a track again. They protect the album
+against silent changes of sound.
 
-### R9. Per-track generation manifests live in `<album>/music/` (NEW v2.2).
+### R9. The manifest of each track lives next to it in `<album>/music/`.
 
-Each generated MP3 has a sibling `.generation-manifest.json` capturing
-exactly what `mmx music generate` was called with. Format and field
-documentation: see `scripts/generation-manifest.py` docstring.
+Each generated MP3 has a `.generation-manifest.json` with the exact model, prompt and flags.
+`crates/core/src/production.rs` defines the format.
 
 ```
 <album>/music/
@@ -193,7 +198,7 @@ canonical. The mirror is a backup of the dev repo, NOT the album folder.
 Always byte-verify all three with `md5sum` after writing.
 
 **Manifest schema version:** independent of intake-data/schema.json.
-Bump `manifest_version` in the script when adding fields.
+Bump `manifest_version` in `production.rs` when adding fields.
 
 ---
 
@@ -258,10 +263,10 @@ Run this every quarter or after any major session:
 
 - [ ] `find . -name "REPORT-*.md" -not -path "./planning/*"` — should be empty
 - [ ] `find . -maxdepth 1 -name "PLAN-*.md"` — should be at most one file (current plan)
-- [ ] `find . -maxdepth 1 -name "*.md" -not -name "README.md" -not -name "DESIGN.md"` — should be empty
+- [ ] `find . -maxdepth 1 -name "*.md"` — should list only `README.md`, `AGENTS.md`, `CHANGELOG.md` and `SECURITY.md`
 - [ ] Run the mirror byte-verify loop (R7); 0 mismatches
 - [ ] `git status` — should show clean working tree or only intentional changes
-- [ ] No `__pycache__/` visible to `git status` (means `.gitignore` is working)
+- [ ] No `target/`, `dist/` or `.meta/` visible to `git status` (means `.gitignore` is working)
 
 ---
 
@@ -283,15 +288,14 @@ output path.
 **The 3-way mirror (R7) is canonical ↔ project repo (git) ↔ project mirror (R7 backup).**
 The canonical is the source of truth; the project repo and project mirror are downstream.
 
-**The canonical write sequence for a new track (via `AlbumWorkspace`):**
+**The canonical write sequence for a new track:**
 1. Write prompt to `albums/{album-slug}/scripts/prompts/{track-slug}.md` (or `prompts/{track-slug}.md`)
 2. Write lyrics to `albums/{album-slug}/lyrics/{track-slug}.md` and synced LRC to `lyrics-lrc/{track-slug}.lrc`
 3. Render/import mastered audio to `albums/{album-slug}/music/{track-slug}.mp3`
-4. Keep local `albums/{album-slug}/` and OneDrive `~/OneDrive/Hermes/albums/{album-slug}/` mirrored via `AlbumWorkspace`
+4. Keep local `albums/{album-slug}/` and OneDrive `~/OneDrive/Hermes/albums/{album-slug}/` identical
 
 **Enforcement:**
-- Pre-commit hook at `~/Documents/Projects/sonic-sounds/.git/hooks/pre-commit` blocks
-  old-model markers in any staged prompt file (see R11).
+- The program refuses models older than `music-3.0` (`crates/core/src/mmx.rs`).
 - Before any album write, ALWAYS first `ls` the parent folder to confirm the path. If
   `~/Music/` is in the path, STOP — that's the wrong folder.
 

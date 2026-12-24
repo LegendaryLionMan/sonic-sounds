@@ -1,0 +1,193 @@
+name: Release
+
+# Builds the packages of a release and attaches them to its GitHub Release.
+# "Release on merge" (auto-release.yml) dispatches this workflow on the new tag; the owner
+# can also run it by hand for an existing tag. It never runs on a branch, a pushed tag or a
+# published release by itself, so nothing reaches a release without these checks:
+#   - the ref is an existing vMAJOR.MINOR.PATCH tag, resolved once to one commit;
+#   - every version field and the CHANGELOG at that commit carry the tag's version;
+#   - the test suite passes at that commit, and a browser checks each package;
+#   - only the job that uploads holds write permission, and it uploads what was verified.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - name: Resolve the release tag
+        id: tag
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" != "tag" ]; then
+            echo "::error::Run this workflow on a release tag. A branch ($TAG) is never released."
+            exit 1
+          fi
+          # Whole-string match: a value with a newline or spaces never reaches GITHUB_OUTPUT.
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag (vMAJOR.MINOR.PATCH)."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+      - name: Pin the commit & reject mismatched branch dispatch
+        id: sha
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          EVENT_SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          tag_sha="$(git rev-parse HEAD)"
+          if [ "$tag_sha" != "$EVENT_SHA" ]; then
+            echo "::error::Tag $TAG points to $tag_sha, but workflow was dispatched on $REF_NAME ($EVENT_SHA). Run on tag $TAG instead."
+            exit 1
+          fi
+          echo "sha=$tag_sha" >> "$GITHUB_OUTPUT"
+      - run: rustup toolchain install stable --profile minimal
+      - name: Check the version fields against the tag
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: cargo run --locked -p sonic-tools -- release check-tag "$TAG"
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends ffmpeg
+      - name: Run offline security, credentials & .gitignore gate on tagged commit
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: cargo run --locked -p sonic-tools -- security --offline --fail-on high --release-version "$TAG" --commit "$SHA" --validate-sbom
+      - name: Test the tagged commit
+        run: cargo test --locked --workspace
+      - name: Write the release notes
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: cargo run --quiet --locked -p sonic-tools -- release notes "$TAG" > notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: release-notes
+          path: notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: verify
+    name: package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The commit of the tag this workflow runs on, the one that `verify` checked.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - name: Install FFmpeg
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            choco install ffmpeg --no-progress -y
+          else
+            sudo apt-get update -q
+            sudo apt-get install -yq --no-install-recommends ffmpeg
+          fi
+      - run: cargo build --locked --release
+      - run: cargo run --locked --release -p sonic-tools -- web
+      - run: cargo run --locked --release -p sonic-tools -- package
+      - name: Check the package outside the checkout with a browser
+        run: cargo run --locked --release -p sonic-tools -- e2e --package dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: package-${{ runner.os }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  security-gate:
+    needs: verify
+    uses: ./.github/workflows/security-scan.yml
+    with:
+      version: ${{ needs.verify.outputs.tag }}
+      fail_on: high
+      upload_sbom: true
+
+  publish:
+    needs: [verify, security-gate, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Verify security-gate scanned the exact tag commit
+        env:
+          EXPECTED_SHA: ${{ needs.verify.outputs.sha }}
+          SCANNED_SHA: ${{ needs.security-gate.outputs.commit_sha }}
+        run: |
+          if [ "$SCANNED_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::security-gate scanned $SCANNED_SHA instead of expected $EXPECTED_SHA."
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: security-report
+          path: release-security
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: sbom
+          path: release-sbom
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: release-notes
+          path: release-notes
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: "dist/*"
+      - name: Attach release assets, security report & SBOM to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.verify.outputs.tag }}
+          SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          # The tag must still point at the commit that was verified.
+          now="$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)"
+          if [ "$now" != "$SHA" ]; then
+            echo "::error::$TAG moved from $SHA to $now while this run verified it; run the workflow again."
+            exit 1
+          fi
+          cp release-security/SECURITY-REPORT.md "dist/SECURITY-REPORT-$TAG.md"
+          cp release-sbom/sbom.cdx.json "dist/sbom-$TAG.cdx.json"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::Release $TAG already exists. Verify existing assets before resuming."
+            exit 1
+          else
+            gh release create "$TAG" dist/* --title "$TAG" --notes-file release-notes/notes.md --verify-tag
+          fi

@@ -10,6 +10,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Sonic Sounds is now one Rust program with a WebAssembly interface. Python is no longer needed. The address, the database, the album folders and the settings stay the same. [`docs/MIGRATION.md`](docs/MIGRATION.md) has the equivalent commands, the comparison with 0.5.4 and the way back.
+
+### Added
+- Archives for Windows and Linux with the program and the ready interface, attached to each release with their SHA-256.
+- `sonic-sounds backup` and `sonic-sounds restore`. The program also copies the database before it changes its structure.
+- `sonic-tools`, with the build, the browser tests, the audits, the package and the release checks.
+
+### Changed
+- The server, the command line, the builds and the tools are in Rust. The interface logic is in Rust, compiled to WebAssembly.
+- `python -m cli …` is now `sonic-sounds …`.
+
+### Fixed
+- Mastering reaches the target loudness. It missed it by about 9 dB.
+- Two requests at once no longer run, or pay for, the same layer twice.
+- Builds use `SONIC_SOUNDS_ALBUMS_ROOT`, and finalizing finds the MP3 files of the album.
+- Shuffle, repeat all, mute, the A/B loop and resume work as described.
+- Running a layer from the workspace, the buttons of the ⌘K menu and Start New Session work.
+- Lyrics you have not saved are no longer replaced when the track changes.
+- Pages no longer scroll sideways on small screens, and text has enough contrast in the six themes.
+- The other corrected defects are in [`docs/MIGRATION.md`](docs/MIGRATION.md#4-defects-of-version-054).
+
+### Security
+- Other websites open in the same browser can no longer send orders to the studio.
+
+### Removed
+- The Python code, its tests and its dependencies.
+
 ## [0.5.4] — 2026-12-17
 
 ### Added
