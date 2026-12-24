@@ -1,7 +1,7 @@
 //! Read-only summaries for the CLI and the health endpoint.
 
 use super::{count, rows};
-use crate::{Row, pyfmt};
+use crate::{Row, compat};
 use anyhow::Result;
 use rusqlite::Connection;
 use serde_json::Value;
@@ -31,7 +31,7 @@ pub fn global_status(conn: &Connection) -> Result<Row> {
 pub fn status_lines(status: &Row) -> String {
     let quota = |kind: &str| match &status["quota_remaining"][kind] {
         Value::Null => "N/A".to_owned(),
-        value => format!("{}%", pyfmt::json(value, false)),
+        value => format!("{}%", compat::json(value, false)),
     };
     format!(
         "active sessions: {}/3\npaused: {}\ndone albums: {}/{}\nquota remaining: general {}, video {}",

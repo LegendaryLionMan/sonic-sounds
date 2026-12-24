@@ -1,6 +1,6 @@
 //! The 12-folder album vault, its inventory and the lyrics files.
 
-use crate::{Row, Value, paths, pyfmt};
+use crate::{Row, Value, compat, paths};
 use anyhow::{Context, Result, bail};
 use serde_json::json;
 use std::collections::HashSet;
@@ -132,7 +132,7 @@ impl Workspace {
         let clean = album.trim();
         if clean.is_empty() || clean.contains(['/', '\\', ':', '\0']) || clean.contains("..") || clean == "."
         {
-            bail!("invalid album_id: {}", pyfmt::repr(album));
+            bail!("invalid album_id: {}", compat::repr(album));
         }
         Ok(Self { album: clean.to_owned(), root: albums_root.to_path_buf() })
     }

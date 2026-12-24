@@ -1,7 +1,7 @@
 //! The 12-layer build pipeline declared in `pipeline-deps.json`.
 
 use super::{execute, row};
-use crate::pyfmt;
+use crate::compat;
 use anyhow::{Context, Result, bail};
 use rusqlite::{Connection, params};
 use serde::Deserialize;
@@ -48,7 +48,7 @@ pub fn layers() -> Result<Vec<Layer>> {
 pub fn layer(id: &str) -> Result<Layer> {
     match layers()?.into_iter().find(|layer| layer.id == id) {
         Some(layer) => Ok(layer),
-        None => bail!("unknown layer_id: {}", pyfmt::repr(id)),
+        None => bail!("unknown layer_id: {}", compat::repr(id)),
     }
 }
 

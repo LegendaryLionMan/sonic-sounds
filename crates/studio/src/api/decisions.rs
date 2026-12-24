@@ -6,8 +6,8 @@ use axum::extract::{Path, Query, State as Ctx};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::IntoResponse;
 use axum::routing::get;
+use sonic_core::compat;
 use sonic_core::db::decisions;
-use sonic_core::pyfmt;
 use std::collections::HashMap;
 
 pub fn routes() -> Router<State> {
@@ -45,7 +45,7 @@ async fn create(Ctx(state): Ctx<State>, headers: HeaderMap, bytes: Bytes) -> Rep
     }
     let tier = http::text(&payload, "tier");
     if !decisions::TIERS.contains(&tier) {
-        let valid = pyfmt::repr_list(&decisions::TIERS);
+        let valid = compat::repr_list(&decisions::TIERS);
         return fail(400, format!("invalid tier: {tier} (must be one of {valid})"));
     }
     created(state.db(move |conn| Ok(decisions::create(conn, &payload)?)).await?)

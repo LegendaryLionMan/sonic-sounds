@@ -127,7 +127,7 @@ pub fn run(db: &Path, canonical: &Path, force: bool) -> Result<Row> {
         "tempoProfile": "70-95 BPM, slow-to-mid",
         "lockedAt": "2026-08-05T00:00:00Z"
     });
-    let dna_text = crate::pyfmt::json(&dna, false);
+    let dna_text = crate::compat::json(&dna, false);
     let cover = files(&canonical.join("cover-art"), &["jpg", "jpeg", "png", "webp"])
         .iter()
         .filter_map(|path| path.file_name()?.to_str().map(str::to_owned))
@@ -209,7 +209,7 @@ pub fn run(db: &Path, canonical: &Path, force: bool) -> Result<Row> {
         &tx,
         "INSERT INTO audit_log (actor, action, target, payload_json)
          VALUES ('daemon', 'seed.half-light-hours', ?, ?)",
-        params![ALBUM_ID, crate::pyfmt::json(&summary, false)],
+        params![ALBUM_ID, crate::compat::json(&summary, false)],
     )?;
     tx.commit()?;
     Ok(Row::from_iter([

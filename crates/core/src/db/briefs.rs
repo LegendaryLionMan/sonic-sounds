@@ -1,7 +1,7 @@
 //! One concept brief per album, with the intake answers and the sonic DNA.
 
 use super::{execute, now, row, rows};
-use crate::{Row, pyfmt};
+use crate::{Row, compat};
 use anyhow::{Context, Result};
 use rusqlite::{Connection, params};
 use serde_json::Value;
@@ -48,17 +48,18 @@ pub fn validate(questions: &Row) -> Vec<String> {
     unknown.sort();
     let mut errors = Vec::new();
     if !missing.is_empty() {
-        errors.push(format!("missing or empty M-tier questions: {}", pyfmt::repr_list(&missing)));
+        errors.push(format!("missing or empty M-tier questions: {}", compat::repr_list(&missing)));
     }
     if !unknown.is_empty() {
-        errors.push(format!("unknown question ids (forward-compat warning): {}", pyfmt::repr_list(&unknown)));
+        errors
+            .push(format!("unknown question ids (forward-compat warning): {}", compat::repr_list(&unknown)));
     }
     errors
 }
 
 pub fn upsert(conn: &Connection, album: &str, brief: &Value, dna: Option<&Value>) -> Result<Row> {
-    let brief = pyfmt::json(brief, true);
-    let dna = dna.filter(|v| !v.is_null()).map(|v| pyfmt::json(v, false));
+    let brief = compat::json(brief, true);
+    let dna = dna.filter(|v| !v.is_null()).map(|v| compat::json(v, false));
     execute(
         conn,
         "INSERT INTO album_briefs (album_id, brief_json, sonic_dna_json, generated_at, updated_at)

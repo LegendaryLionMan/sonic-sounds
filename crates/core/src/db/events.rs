@@ -1,7 +1,7 @@
 //! Append-only event log. Pages poll it with `since_id`.
 
 use super::{execute, row, rows, sessions, text};
-use crate::{Row, pyfmt};
+use crate::{Row, compat};
 use anyhow::{Context, Result};
 use rusqlite::types::Value as Sql;
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
@@ -20,7 +20,7 @@ pub struct NewEvent<'a> {
 
 /// A chat message also counts as activity, so an ongoing chat is never auto-paused.
 pub fn create(conn: &Connection, event: &NewEvent) -> Result<Row> {
-    let payload = event.payload.filter(|p| !p.is_null()).map(|p| pyfmt::json(p, false));
+    let payload = event.payload.filter(|p| !p.is_null()).map(|p| compat::json(p, false));
     execute(
         conn,
         "INSERT INTO events (id, session_id, album_id, role, kind, content, payload_json)

@@ -2,7 +2,7 @@
 
 use super::pipeline::LAYER_ORDER;
 use super::{execute, now, row, rows};
-use crate::{Row, pyfmt};
+use crate::{Row, compat};
 use anyhow::{Context, Result, ensure};
 use rusqlite::types::Value as Sql;
 use rusqlite::{Connection, params, params_from_iter};
@@ -12,7 +12,7 @@ pub fn queue(conn: &Connection, album: &str, layer: &str) -> Result<Row> {
     ensure!(
         LAYER_ORDER.contains(&layer),
         "Unknown layer_id: {layer}. Must be one of {}",
-        pyfmt::repr_list(&LAYER_ORDER)
+        compat::repr_list(&LAYER_ORDER)
     );
     let find =
         || row(conn, "SELECT * FROM build_jobs WHERE album_id = ? AND layer_id = ?", params![album, layer]);

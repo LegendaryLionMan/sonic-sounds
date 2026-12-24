@@ -4,7 +4,7 @@ use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
-use sonic_core::{Row, pyfmt, storage};
+use sonic_core::{Row, compat, storage};
 use std::path::Path;
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use tokio_util::io::ReaderStream;
@@ -55,7 +55,7 @@ pub fn not_found<T>() -> Result<T, Failure> {
 
 /// JSON with sorted keys.
 pub fn reply(status: StatusCode, body: impl Into<Value>) -> Response {
-    let body = pyfmt::sorted(body.into()).to_string();
+    let body = compat::sorted(body.into()).to_string();
     (status, [(header::CONTENT_TYPE, "application/json")], body).into_response()
 }
 

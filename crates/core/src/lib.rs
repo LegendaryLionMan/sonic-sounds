@@ -1,12 +1,12 @@
 //! Testable core of Sonic Sounds. No HTTP and no browser code lives here.
 
+pub mod compat;
 pub mod db;
 pub mod finalize;
 pub mod invoke;
 pub mod mmx;
 pub mod paths;
 pub mod production;
-pub mod pyfmt;
 pub mod runner;
 pub mod singleton;
 pub mod storage;

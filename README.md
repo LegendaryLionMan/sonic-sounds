@@ -170,7 +170,7 @@ sonic-sounds/
 
 - **[`docs/USER_MANUAL.md`](docs/USER_MANUAL.md)** — how to use the studio, copies and recovery
 - **[`docs/TECHNICAL.md`](docs/TECHNICAL.md)** — how the program works, tests and settings
-- **[`docs/MIGRATION.md`](docs/MIGRATION.md)** — from Python to Rust: commands, parity, measurements, way back
+- **[`docs/MIGRATION.md`](docs/MIGRATION.md)** — from version 0.5.4: commands, parity, measurements, way back
 - **[`docs/UX-ARCHITECTURE.md`](docs/UX-ARCHITECTURE.md)** — workspace and the 12 folders of an album
 - **[`docs/DESIGN.md`](docs/DESIGN.md)** — colours, type, motion and components
 - **[`docs/STRUCTURE-POLICY.md`](docs/STRUCTURE-POLICY.md)** — where things go
@@ -190,7 +190,7 @@ cargo test --locked --workspace
 cargo run -p sonic-tools -- e2e
 ```
 
-The second command starts the real program with test data and checks it in Chromium. Every pull request runs both on Windows and Linux, and also runs the package on a system without Python or Rust. [TECHNICAL.md](docs/TECHNICAL.md#7-tests) lists what they cover.
+The second command starts the real program with test data and checks it in Chromium. Every pull request runs both on Windows and Linux, and also runs the package on a clean system. [TECHNICAL.md](docs/TECHNICAL.md#7-tests) lists what they cover.
 
 ---
 
@@ -213,7 +213,7 @@ This project is adopted into the boilerplate family as a reference project.
 
 | Repository | What it is |
 | :--- | :--- |
-| [**WebApp Boilerplate**](https://github.com/LegendaryLionMan/legendarylionman-webapp-boilerplate) | Reusable GitHub template for zero-build, offline-capable web apps (Python tooling, plain HTML/CSS/JS). |
+| [**WebApp Boilerplate**](https://github.com/LegendaryLionMan/legendarylionman-webapp-boilerplate) | Reusable GitHub template for offline-capable web apps with Rust and WebAssembly. |
 | [Pocket Fables](https://github.com/LegendaryLionMan/pocket-fables) | Offline-capable multilingual children's storybook studio (PT-PT, EN, DE) with MiniMax illustrations, per-page narration, music and video, built into single-file HTML books. |
 | [IA Leilões](https://github.com/LegendaryLionMan/ia-leiloes) | Portuguese real-estate auction dashboard with a map by municipality, search and filters, and a comparison with residential sale prices per m² (Leaflet + SQLite). |
 | [Grundkenntnistest Zürich](https://github.com/LegendaryLionMan/grundkenntnistest-zurich) | Print-ready card game with all 350 questions of the Zurich naturalisation knowledge test, plus an installable offline quiz app (GitHub Pages and a single HTML file). |

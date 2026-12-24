@@ -3,7 +3,7 @@
 use crate::db::events::{self, NewEvent};
 use crate::db::{self, jobs, pipeline};
 use crate::mmx::Client;
-use crate::{Row, Value, invoke, pyfmt};
+use crate::{Row, Value, compat, invoke};
 use anyhow::Result;
 use rusqlite::Connection;
 use serde_json::json;
@@ -66,7 +66,7 @@ pub fn run_job(
     }
     let start = Instant::now();
     let action = layer.mmx_action.as_deref();
-    let shown = action.map_or_else(|| "None".to_owned(), pyfmt::repr);
+    let shown = action.map_or_else(|| "None".to_owned(), compat::repr);
     let payload = |phase: &str, extra: Value| {
         let mut payload = json!({"job_id": id, "layer_id": layer_id, "phase": phase});
         if let (Some(target), Value::Object(extra)) = (payload.as_object_mut(), extra) {

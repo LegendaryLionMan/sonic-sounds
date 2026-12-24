@@ -11,7 +11,7 @@ use axum::routing::{get, post};
 use serde_json::{Value, json};
 use sonic_core::db::{albums, jobs, pipeline};
 use sonic_core::runner::{self, Outcome};
-use sonic_core::{Row, paths, pyfmt};
+use sonic_core::{Row, compat, paths};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -56,7 +56,7 @@ async fn invoke(Ctx(state): Ctx<State>, headers: HeaderMap, bytes: Bytes) -> Rep
     let payload = http::body(&headers, &bytes);
     let field = |key: &str| payload.get(key).cloned().unwrap_or_default();
     let (album, layer) = (field("album_id"), field("layer_id"));
-    if !pyfmt::truthy(&album) || !pyfmt::truthy(&layer) {
+    if !compat::truthy(&album) || !compat::truthy(&layer) {
         return fail(400, "album_id and layer_id are required");
     }
     let (Some(album_id), Some(layer_id)) =
@@ -76,7 +76,7 @@ async fn invoke(Ctx(state): Ctx<State>, headers: HeaderMap, bytes: Bytes) -> Rep
         })
         .await?;
     let id = job["id"].as_i64().unwrap_or_default();
-    if !payload.get("synchronous").is_none_or(pyfmt::truthy) {
+    if !payload.get("synchronous").is_none_or(compat::truthy) {
         return Ok(reply(
             StatusCode::ACCEPTED,
             json!({"job_id": id, "status": job["status"], "queued": true}),
@@ -140,7 +140,7 @@ async fn cancel(Ctx(state): Ctx<State>, Path(id): Path<String>) -> Reply {
     if status == "todo" {
         return ok(json!({"job_id": id, "status": "blocked"}));
     }
-    let error = format!("cannot cancel job in status {}", pyfmt::repr(&status));
+    let error = format!("cannot cancel job in status {}", compat::repr(&status));
     Ok(reply(StatusCode::CONFLICT, json!({"error": error, "current_status": status})))
 }
 

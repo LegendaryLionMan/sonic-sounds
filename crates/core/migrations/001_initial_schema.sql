@@ -4,7 +4,7 @@
 --   album_briefs, lyrics, generation_manifests, audit_log)
 -- Per PLAN-2026-07-28-v3.2 §Day 2 + Phase 0.A
 --
--- All timestamps stored as ISO-8601 text. WAL mode enabled in db/connection.py.
+-- All timestamps stored as ISO-8601 text. WAL mode enabled when the database opens.
 -- Foreign keys enforced.
 
 PRAGMA journal_mode = WAL;

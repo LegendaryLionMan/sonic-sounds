@@ -1,4 +1,4 @@
-//! Replays the requests recorded against the Python daemon v0.5.4 and compares
+//! Replays the requests recorded with version 0.5.4 and compares
 //! every response. Each difference must be listed, with its reason.
 
 mod support;
@@ -22,9 +22,9 @@ const DEVIATIONS: &[(&str, &str, &str)] = &[
         "^/headers/(Content-Range|Cache-Control)$",
         "416 always states the size; suffix ranges are cached like the rest",
     ),
-    ("^GET /api/albums/.*/storage/file", "^/content_type$", "Python repeated the charset"),
+    ("^GET /api/albums/.*/storage/file", "^/content_type$", "0.5.4 repeated the charset"),
     ("/api/(build|events)", "output_path$", "builds now honour SONIC_SOUNDS_ALBUMS_ROOT"),
-    ("/api/(build|events)", "(error|content)$", "messages no longer carry the Python exception class"),
+    ("/api/(build|events)", "(error|content)$", "messages no longer carry the name of the exception"),
     ("^GET /api/intake/brief", "/brief_json$", "same JSON; the seed no longer escapes non-ASCII text"),
     (
         "^POST /api/albums/half-light-hours/finalize$",
@@ -107,8 +107,8 @@ impl Normalizer {
 }
 
 #[test]
-fn answers_like_the_python_daemon() {
-    let recorded: Value = serde_json::from_str(include_str!("fixtures/python-0.5.4.json")).unwrap();
+fn answers_like_version_0_5_4() {
+    let recorded: Value = serde_json::from_str(include_str!("fixtures/requests-0.5.4.json")).unwrap();
     let rules: Vec<_> =
         DEVIATIONS.iter().map(|(a, b, _)| (Regex::new(a).unwrap(), Regex::new(b).unwrap())).collect();
     let mut used = vec![false; rules.len()];

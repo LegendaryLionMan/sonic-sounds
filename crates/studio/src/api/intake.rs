@@ -9,7 +9,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{get, post};
 use serde_json::{Value, json};
 use sonic_core::db::{Connection, albums, briefs, sessions};
-use sonic_core::{Row, pyfmt, storage::Workspace};
+use sonic_core::{Row, compat, storage::Workspace};
 
 pub fn routes() -> Router<State> {
     Router::new()
@@ -24,7 +24,7 @@ fn merge_references(mut questions: Row) -> Row {
     for key in ["M04_ref1", "M04_ref2", "M04_ref3"] {
         match questions.shift_remove(key) {
             Some(Value::String(text)) if !text.trim().is_empty() => references.push(Value::String(text)),
-            Some(Value::Array(items)) => references.extend(items.into_iter().filter(pyfmt::truthy)),
+            Some(Value::Array(items)) => references.extend(items.into_iter().filter(compat::truthy)),
             _ => {}
         }
     }
@@ -149,7 +149,7 @@ fn save(conn: &Connection, submission: Submission) -> Result<Value, Failure> {
 async fn brief(Ctx(state): Ctx<State>, Path(id): Path<String>) -> Reply {
     let find = move |conn: &Connection| match briefs::get(conn, &id)? {
         Some(brief) => Ok(brief),
-        None => fail(404, format!("no brief for album {}", pyfmt::repr(&id))),
+        None => fail(404, format!("no brief for album {}", compat::repr(&id))),
     };
     ok(state.db(find).await?)
 }

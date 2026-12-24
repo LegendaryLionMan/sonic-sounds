@@ -605,7 +605,7 @@
               "value": "spotify",
               "isDefault": true
             },
-            "R15_loudnessTarget_rationale": "Loudness target = spotify (default, -14 LUFS / true-peak -1 dB). Per the schema this is the streaming default. The album is 'just-for-me' (R14) so technically the loudness doesn't need to match any platform, but locking to -14 LUFS keeps the master stage honest (the finalize-album.py master stage reads this value) and means if the user upgrades distribution to routenote-free or full-dsp later, the album already meets the Spotify target. Default = the schema's default value. Agent pick under user 'you decide the rest' directive. Locked 2026-08-02 ~20:48 UTC.",
+            "R15_loudnessTarget_rationale": "Loudness target = spotify (default, -14 LUFS / true-peak -1 dB). Per the schema this is the streaming default. The album is 'just-for-me' (R14) so technically the loudness doesn't need to match any platform, but locking to -14 LUFS keeps the master stage honest (it is also the default of `sonic-sounds finalize`) and means if the user upgrades distribution to routenote-free or full-dsp later, the album already meets the Spotify target. Default = the schema's default value. Agent pick under user 'you decide the rest' directive. Locked 2026-08-02 ~20:48 UTC.",
             "R15_loudnessTarget_choice": "spotify",
             "R16_sequencePacing": {
               "value": "standard-pause",

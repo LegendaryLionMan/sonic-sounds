@@ -6,9 +6,9 @@ use axum::extract::{Path, Query, State as Ctx};
 use axum::http::HeaderMap;
 use axum::routing::get;
 use serde_json::{Value, json};
+use sonic_core::compat;
 use sonic_core::db::events::{self, NewEvent, Scope};
 use sonic_core::db::sessions;
-use sonic_core::pyfmt;
 use std::collections::HashMap;
 
 type Params = Query<HashMap<String, String>>;
@@ -78,7 +78,7 @@ async fn create(Ctx(state): Ctx<State>, headers: HeaderMap, bytes: Bytes) -> Rep
         if !valid.contains(&value) {
             return fail(
                 400,
-                format!("invalid {name}: {value} (must be one of {})", pyfmt::repr_list(valid)),
+                format!("invalid {name}: {value} (must be one of {})", compat::repr_list(valid)),
             );
         }
     }

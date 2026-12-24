@@ -8,7 +8,7 @@ use axum::routing::{get, post};
 use serde_json::{Value, json};
 use sonic_core::db::{Connection, albums, briefs, sessions};
 use sonic_core::storage::{self, FOLDERS, Workspace, slugify_segment};
-use sonic_core::{Row, finalize, pyfmt};
+use sonic_core::{Row, compat, finalize};
 use std::collections::HashMap;
 
 type Params = Query<HashMap<String, String>>;
@@ -66,7 +66,7 @@ async fn list(Ctx(state): Ctx<State>, Query(query): Params) -> Reply {
 async fn create(Ctx(state): Ctx<State>, headers: HeaderMap, bytes: Bytes) -> Reply {
     let payload = http::body(&headers, &bytes);
     for key in ["id", "title", "primary_artist_id"] {
-        if !payload.get(key).is_some_and(pyfmt::truthy) {
+        if !payload.get(key).is_some_and(compat::truthy) {
             return fail(400, format!("missing required field: {key}"));
         }
     }
@@ -115,7 +115,7 @@ async fn reopen(Ctx(state): Ctx<State>, Path(id): Path<String>) -> Reply {
             if !matches!(status.as_str(), "done" | "archived") {
                 let error = format!(
                     "album is in status {}; reopen only applies to done or archived",
-                    pyfmt::repr(&status)
+                    compat::repr(&status)
                 );
                 let body = json!({"error": error, "current_status": status});
                 return Err(Failure::Json(StatusCode::CONFLICT, body));
@@ -143,13 +143,13 @@ async fn finish(Ctx(state): Ctx<State>, Path(id): Path<String>, headers: HeaderM
             }
         }
     }
-    options.skip_mastering = payload.get("skip_mastering").is_some_and(pyfmt::truthy);
-    options.id3 = payload.get("apply_id3").is_none_or(pyfmt::truthy);
+    options.skip_mastering = payload.get("skip_mastering").is_some_and(compat::truthy);
+    options.id3 = payload.get("apply_id3").is_none_or(compat::truthy);
     let (db, album) = (state.db.clone(), id.clone());
     match tokio::task::spawn_blocking(move || finalize::run(&db, &album, &options)).await? {
         Ok(Some(result)) => ok(result),
         Ok(None) => {
-            let error = format!("album not found: {}", pyfmt::repr(&id));
+            let error = format!("album not found: {}", compat::repr(&id));
             Ok(reply(StatusCode::NOT_FOUND, json!({"error": error, "ok": false})))
         }
         Err(error) => {

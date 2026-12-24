@@ -56,7 +56,7 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
-      - name: Keep the test tools for the system without Python
+      - name: Keep the test tools for the clean system
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -67,8 +67,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  without-python:
-    name: package on a system without Python or Rust
+  clean-system:
+    name: package on a clean system
     needs: rust
     runs-on: ubuntu-latest
     container: debian:testing-slim

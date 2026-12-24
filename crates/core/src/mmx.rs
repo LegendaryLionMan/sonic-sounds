@@ -1,7 +1,7 @@
 //! Every call to MiniMax goes through this module: the `mmx` CLI (1.0.31+)
 //! and the optional `MiniMax-Music3` HTTP endpoint.
 
-use crate::{Row, Value, paths, pyfmt};
+use crate::{Row, Value, compat, paths};
 use anyhow::{Context, Result, bail};
 use serde_json::json;
 use std::io::Read;
@@ -263,7 +263,7 @@ impl<'a> Request<'a> {
 }
 
 pub fn validate_music_model(model: &str) -> Result<()> {
-    let (quoted, allowed) = (pyfmt::repr(model), pyfmt::repr_list(&MUSIC_MODELS));
+    let (quoted, allowed) = (compat::repr(model), compat::repr_list(&MUSIC_MODELS));
     if RETIRED_MUSIC_MODELS.contains(&model) {
         bail!("Blocked music model {quoted}; only {allowed} are allowed");
     }
@@ -312,7 +312,7 @@ pub fn plan(cmd: &str, action: &str, request: &Request, dir: &Path) -> Result<Pl
             arg!("--duration", request.integer("duration_sec", 60)?);
             arg!("--lyrics", or(request.text("lyrics"), "."));
             arg!("--prompt", or(request.text("prompt"), "ambient album track"));
-            if request.options.get("instrumental").is_none_or(pyfmt::truthy) {
+            if request.options.get("instrumental").is_none_or(compat::truthy) {
                 arg!("--instrumental");
             }
         }
@@ -357,7 +357,7 @@ pub fn plan(cmd: &str, action: &str, request: &Request, dir: &Path) -> Result<Pl
             option!("--system", request.text("system"));
             option!(
                 "--temperature",
-                request.options.get("temperature").and_then(Value::as_f64).map(pyfmt::float)
+                request.options.get("temperature").and_then(Value::as_f64).map(compat::float)
             );
             // `--quiet` breaks the JSON output of `text chat`.
             arg!("--output", "json");
@@ -427,7 +427,7 @@ pub fn plan(cmd: &str, action: &str, request: &Request, dir: &Path) -> Result<Pl
                 "--quiet"
             );
         }
-        other => bail!("unknown mmx_action: {}", pyfmt::repr(other)),
+        other => bail!("unknown mmx_action: {}", compat::repr(other)),
     }
     if let Some(file) = &plan.file {
         plan.dir = file.parent().map(Path::to_owned);
@@ -509,7 +509,7 @@ impl Client {
             "prompt": request.text("prompt").unwrap_or("ambient album track"),
             "lyrics": request.text("lyrics").unwrap_or("."),
             "duration_sec": request.integer("duration_sec", 60)?,
-            "instrumental": request.options.get("instrumental").is_none_or(pyfmt::truthy),
+            "instrumental": request.options.get("instrumental").is_none_or(compat::truthy),
         });
         let result = download(url, &body, self.timeout, dir);
         let mut outcome = Outcome {
@@ -647,7 +647,7 @@ pub fn doctor() -> Row {
         "installed": installed,
         "cmd": cmd,
         "version": version.stdout.trim().lines().next().filter(|_| installed),
-        "auth_ok": pyfmt::truthy(&field("method")),
+        "auth_ok": compat::truthy(&field("method")),
         "auth_method": field("method"),
         "auth_source": field("source"),
         "key_preview": field("key").as_str().and_then(mask),

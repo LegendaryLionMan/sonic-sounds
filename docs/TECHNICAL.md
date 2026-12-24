@@ -1,6 +1,6 @@
 # Sonic Sounds: technical reference
 
-This document describes the program for people who change it. To use it, read the [User Manual](USER_MANUAL.md). To see what changed from the Python version, read [MIGRATION.md](MIGRATION.md).
+This document describes the program for people who change it. To use it, read the [User Manual](USER_MANUAL.md). To see what changed from version 0.5.4, read [MIGRATION.md](MIGRATION.md).
 
 ---
 
@@ -71,7 +71,7 @@ Each request opens its own connection and drops it at the end (`crates/core/src/
 | `api/intake.rs` | `/api/intake/submit`, `/api/intake/brief*` |
 | `api/files.rs` | `/`, `/site/*`, `/assets/*`, `/api/audio/{id}`, `/api/assets/{id}`, covers, `/api/health`, `/api/mmx/status` |
 
-The responses are the same as in version 0.5.4. `crates/studio/tests/parity.rs` replays 199 requests recorded from the Python daemon and lists every accepted difference with its reason.
+The responses are the same as in version 0.5.4. `crates/studio/tests/parity.rs` replays 199 requests recorded with that version and lists every accepted difference with its reason.
 
 ### 3.1 Files
 

@@ -10,7 +10,7 @@ use axum::routing::get;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sonic_core::storage::Workspace;
-use sonic_core::{db, mmx, paths, pyfmt};
+use sonic_core::{compat, db, mmx, paths};
 use std::path::{self, PathBuf};
 
 pub fn routes() -> Router<State> {
@@ -229,7 +229,7 @@ async fn audio(Ctx(state): Ctx<State>, Path(id): Path<String>, method: Method, h
 
 /// Message for an identifier that is not in the database.
 pub fn unknown(what: &str, value: &Value) -> String {
-    let shown = value.as_str().map_or_else(|| value.to_string(), pyfmt::repr);
+    let shown = value.as_str().map_or_else(|| value.to_string(), compat::repr);
     format!("unknown {what}: {shown}")
 }
 

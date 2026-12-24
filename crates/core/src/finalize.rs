@@ -3,7 +3,7 @@
 use crate::db::{self, albums};
 use crate::storage::{self, Workspace};
 use crate::tags::{self, Tags};
-use crate::{Row, Value, paths, pyfmt};
+use crate::{Row, Value, compat, paths};
 use anyhow::{Context, Result, bail};
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -81,7 +81,11 @@ pub fn measure(ffmpeg: &Path, input: &Path, options: &Options) -> Option<Loudnes
 }
 
 fn target_filter(options: &Options) -> String {
-    format!("loudnorm=I={}:TP={}:LRA=11", pyfmt::float(options.target_lufs), pyfmt::float(options.true_peak))
+    format!(
+        "loudnorm=I={}:TP={}:LRA=11",
+        compat::float(options.target_lufs),
+        compat::float(options.true_peak)
+    )
 }
 
 fn master(
