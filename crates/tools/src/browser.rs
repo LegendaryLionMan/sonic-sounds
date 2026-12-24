@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 use tungstenite::{Message, WebSocket, stream::MaybeTlsStream};
 
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// For the browser itself to start or answer. A busy Windows runner took more than 10 s.
+const PATIENCE: Duration = Duration::from_secs(40);
 
 /// `CHROME_BIN`, or a Chrome, Chromium or Edge found in the usual places.
 pub fn find() -> Result<PathBuf> {
@@ -84,7 +86,7 @@ impl Browser {
             command.arg("--no-sandbox");
         }
         let mut process = Process(command.spawn()?);
-        let deadline = Instant::now() + TIMEOUT;
+        let deadline = Instant::now() + PATIENCE;
         let port: u16 = loop {
             let file = std::fs::read_to_string(profile.path().join("DevToolsActivePort"));
             if let Some(port) =
@@ -110,7 +112,7 @@ impl Browser {
 
     /// Uses the first tab of a browser that already listens on this port.
     pub fn connect(port: u16) -> Result<Self> {
-        let deadline = Instant::now() + TIMEOUT;
+        let deadline = Instant::now() + PATIENCE;
         // The control port can be ready before the first tab.
         let address = loop {
             let tabs: Value = crate::http::agent()
@@ -127,7 +129,7 @@ impl Browser {
         };
         let (mut socket, _) = tungstenite::connect(address.as_str())?;
         if let MaybeTlsStream::Plain(stream) = socket.get_mut() {
-            stream.set_read_timeout(Some(TIMEOUT))?;
+            stream.set_read_timeout(Some(PATIENCE))?;
             stream.set_nodelay(true)?;
         }
         let mut browser = Self {
@@ -213,7 +215,7 @@ impl Browser {
 
     pub fn call(&mut self, method: &str, params: Value) -> Result<Value> {
         let id = self.send(method, params)?;
-        let deadline = Instant::now() + TIMEOUT;
+        let deadline = Instant::now() + PATIENCE;
         loop {
             let event = self.read().with_context(|| format!("DevTools: {method}"))?;
             if event["id"] == id {
@@ -254,7 +256,7 @@ impl Browser {
     }
 
     fn wait_load(&mut self) -> Result<()> {
-        let deadline = Instant::now() + TIMEOUT;
+        let deadline = Instant::now() + PATIENCE;
         while !self.loaded {
             self.read()?;
             ensure!(Instant::now() < deadline, "the page did not load");

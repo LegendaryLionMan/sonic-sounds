@@ -67,6 +67,14 @@ body > .theme-picker-host { display: inline-block; margin: 12px 16px 0; }
   .topbar .crumb { flex: 1 1 100%; }
 }
 
+/* One line, whatever the font: long text is cut short and the buttons keep their place. */
+@media (min-width: 1280px) {
+  body[data-page="studio"] .topbar { flex-wrap: nowrap; }
+  body[data-page="studio"] .topbar > * { flex-shrink: 0; }
+  body[data-page="studio"] .topbar > .pill { flex-shrink: 1; min-width: 0; }
+  #status-text { overflow: hidden; text-overflow: ellipsis; }
+}
+
 /* The bar of the studio stays in sight below the player. In a small window it would cover the page. */
 @media (min-width: 1280px) and (min-height: 600px) {
   body[data-page="studio"] .topbar { position: sticky; top: var(--hp-h); }

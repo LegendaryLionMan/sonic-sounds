@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The buttons of the studio bar no longer move when the list of sessions arrives or another session is chosen.
+
 ## [0.5.5] — 2026-12-24
 
 Sonic Sounds is now one Rust program with a WebAssembly interface. Python is no longer needed. The address, the database, the album folders and the settings stay the same. [`docs/MIGRATION.md`](docs/MIGRATION.md) has the equivalent commands, the comparison with 0.5.4 and the way back.

@@ -202,18 +202,28 @@ pub fn themes(lab: &Lab, report: &mut Report) -> Result<()> {
         browser.open(&lab.url(page))?;
         for width in [360, 390, 600, 720, 768, 844, 1024, 1100, 1280, 1440] {
             browser.size(width, 844)?;
-            let mut places = Vec::new();
-            for text in ["…", "12 ALBUMS · 120 TRACKS"] {
-                browser.eval(&format!(
-                    "document.querySelector('.topbar .pill > :last-child').textContent = '{text}'"
-                ))?;
-                places.push(browser.eval(place)?);
+            // Each system has its own fonts, and some are wider.
+            for spacing in ["", "0.1em"] {
+                let mut places = Vec::new();
+                for text in ["…", "12 ALBUMS · 120 TRACKS"] {
+                    // The sessions of the studio arrive late too.
+                    browser.eval(&format!(
+                        "document.querySelector('.topbar .pill > :last-child').textContent = '{text}';
+                        document.querySelectorAll('.topbar .picker').forEach(picker =>
+                            picker.replaceChildren(new Option('{text} · {text}')));
+                        document.querySelectorAll('.topbar *').forEach(part =>
+                            part.style.letterSpacing = '{spacing}')"
+                    ))?;
+                    places.push(browser.eval(place)?);
+                }
+                report.equal(
+                    format!(
+                        "{page} at {width}, letter spacing {spacing:?}: the button waits for the pointer"
+                    ),
+                    &places[0],
+                    &places[1],
+                );
             }
-            report.equal(
-                format!("{page} at {width}: the button waits for the pointer"),
-                &places[0],
-                &places[1],
-            );
         }
     }
 
