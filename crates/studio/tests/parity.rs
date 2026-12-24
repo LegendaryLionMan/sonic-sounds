@@ -188,6 +188,10 @@ fn answers_like_the_python_daemon() {
         }
 
         let mut old = step.clone();
+        if cfg!(windows) {
+            // The answer had its backslashes changed above, even one that came from the request.
+            old["json"] = serde_json::from_str(&old["json"].to_string().replace("\\\\", "/")).unwrap();
+        }
         if old["headers"].is_null() {
             old["headers"] = json!({});
         }
