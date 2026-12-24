@@ -175,11 +175,14 @@ fn place(host: &HtmlElement) {
 }
 
 /// Places the open menu again when the window changes or late content moves the button.
-fn follow(host: HtmlElement, before: Option<([i32; 2], [f64; 2])>) {
+fn follow(host: HtmlElement, before: Option<([f64; 2], [f64; 2])>) {
     if !host.class_list().contains("is-open") {
         return;
     }
-    let now = ([host.offset_left(), host.offset_top()], window_size());
+    let (spot, window) = (host.get_bounding_client_rect(), dom::window());
+    // The place in the page: scrolling must not resize the menu under the pointer.
+    let scrolled = [window.scroll_x(), window.scroll_y()].map(Result::unwrap_or_default);
+    let now = ([(spot.left() + scrolled[0]).round(), (spot.top() + scrolled[1]).round()], window_size());
     if before != Some(now) {
         place(&host);
     }

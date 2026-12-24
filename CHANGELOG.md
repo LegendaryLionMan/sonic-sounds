@@ -30,6 +30,7 @@ Sonic Sounds is now one Rust program with a WebAssembly interface. Python is no 
 - Lyrics you have not saved are no longer replaced when the track changes.
 - Pages no longer scroll sideways on small screens, and text has enough contrast in the six themes.
 - The theme menu stays inside the window when the page changes while it is open.
+- The buttons of the top bar no longer move when the number of albums or the status arrives, and the bar leaves the title of the page in sight.
 - The other corrected defects are in [`docs/MIGRATION.md`](docs/MIGRATION.md#4-defects-of-version-054).
 
 ### Security

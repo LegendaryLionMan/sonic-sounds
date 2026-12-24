@@ -32,6 +32,10 @@ fn measure(browser: &mut Browser) -> Result<Value> {
         const covered = [...document.querySelectorAll('.hp-transport button, .hp-right button')]
             .filter(el => {{ const b = el.getBoundingClientRect();
                 return !el.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }});
+        // The navigation bar leaves the title below it in sight.
+        scrollTo({{top: 0, behavior: 'instant'}});
+        const bar = document.querySelector('nav.topbar');
+        const over = bar ? bar.getBoundingClientRect().bottom - bar.nextElementSibling.getBoundingClientRect().top : 0;
         const first = document.querySelector('main, .ws-shell, .wrap').getBoundingClientRect().top + scrollY;
         return {{
             overflow: document.documentElement.scrollWidth - width,
@@ -44,6 +48,7 @@ fn measure(browser: &mut Browser) -> Result<Value> {
                 .map(el => el.dataset.action),
             symbols: [...document.querySelectorAll('.hp-transport button')].map(el => el.textContent).join(' '),
             small: [...new Set(targets.map(name))], cut: cut.map(name), covered: covered.map(name),
+            over: Math.max(0, Math.round(over)),
             hidden: first < document.querySelector('.header-player').getBoundingClientRect().bottom,
         }};
     }})()"
@@ -70,12 +75,24 @@ pub fn layout(lab: &Lab, report: &mut Report) -> Result<()> {
                 ("small", json!([])),
                 ("cut", json!([])),
                 ("covered", json!([])),
+                ("over", json!(0)),
                 ("hidden", json!(false)),
             ] {
                 report.equal(format!("{at}: {what}"), &found[what], &wanted);
             }
         }
     }
+    browser.size(1440, 900)?;
+    // The guide of the first visit scrolls the page by itself.
+    browser.eval("localStorage.setItem('studio-guide-seen', '1')")?;
+    browser.open(&lab.url("studio.html"))?;
+    browser.eval("scrollTo({top: 400, behavior: 'instant'})")?;
+    browser.until("scrollY > 100")?;
+    let gaps = "(() => { const box = e => document.querySelector(e).getBoundingClientRect();
+        const bar = box('.topbar');
+        return [Math.round(bar.top - box('.header-player').bottom), box('.sidebar').top >= bar.bottom]; })()";
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    report.equal("the bar of the studio stays below the player", browser.eval(gaps)?, json!([0, true]));
     report.equal("no errors in the pages", browser.errors.as_slice(), &[]);
     let outside = browser.refused.iter().find(|url| !url.starts_with("https://fonts.googleapis.com/"));
     report.equal("only the fonts are asked from outside", outside, None);
@@ -176,23 +193,62 @@ pub fn themes(lab: &Lab, report: &mut Report) -> Result<()> {
     colours.dedup();
     report.equal("each theme has its own background", colours.len(), THEMES.len());
 
-    // The number of albums arrives while the menu is open and sends the button to another line.
-    let count = |text: &str| format!("document.getElementById('library-count').textContent = '{text}'");
+    let place = "(() => { const b = document.querySelector('.theme-picker-btn').getBoundingClientRect();
+        return [b.left + scrollX, b.top + scrollY].map(Math.round).join(); })()";
+    let wait = || std::thread::sleep(std::time::Duration::from_millis(200));
+    // Measure without transitions and without the guide of the first visit, which scrolls the page.
+    browser.media(json!([{"name": "prefers-reduced-motion", "value": "reduce"}]), "")?;
+    browser.eval("localStorage.setItem('studio-guide-seen', '1')")?;
+    for page in ["library.html", "albums.html", "album.html?id=half-light-hours", "studio.html"] {
+        browser.open(&lab.url(page))?;
+        for width in [360, 390, 600, 720, 768, 844, 1024, 1100, 1280, 1440] {
+            browser.size(width, 844)?;
+            let mut places = Vec::new();
+            for text in ["…", "12 ALBUMS · 120 TRACKS"] {
+                browser.eval(&format!(
+                    "document.querySelector('.topbar .pill > :last-child').textContent = '{text}'"
+                ))?;
+                places.push(browser.eval(place)?);
+            }
+            report.equal(
+                format!("{page} at {width}: the button waits for the pointer"),
+                &places[0],
+                &places[1],
+            );
+        }
+    }
+
+    browser.media(json!([]), "")?;
+
+    // The open menu follows a button that moves all the same.
+    let inside = "(() => { const b = document.querySelector('.theme-picker-menu').getBoundingClientRect();
+        return b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; })()";
+    browser.size(390, 844)?;
+    browser.open(&lab.url("library.html"))?;
+    let widen = "document.querySelector('.topbar a.command').style.width";
+    browser.eval(&format!("{widen} = '200px'"))?;
     browser.click(".theme-picker-btn")?;
-    browser.click("[data-theme-id='gruvbox-dark']")?;
-    browser.eval(&count("…"))?;
-    browser.click(".theme-picker-btn")?;
-    let button = "document.querySelector('.theme-picker-btn').getBoundingClientRect().left";
-    let before = browser.eval(button)?;
-    browser.eval(&count("12 ALBUMS · 120 TRACKS"))?;
-    report.check("the button moves", browser.eval(button)? != before, "it stays, so nothing is tested");
-    std::thread::sleep(std::time::Duration::from_millis(200));
+    let before = browser.eval(place)?;
+    browser.eval(&format!("{widen} = '40px'"))?;
+    report.check("the button moves", browser.eval(place)? != before, "it stays, so nothing is tested");
+    wait();
     report.check("the menu follows the button", browser.is(inside)?, "part of it is outside the window");
     browser.size(844, 390)?;
-    std::thread::sleep(std::time::Duration::from_millis(200));
+    wait();
     report.check("the menu fits after a rotation", browser.is(inside)?, "part of it is outside the window");
-    browser.click("[data-theme-id='kanagawa']")?;
-    browser.until(&format!("{theme} === 'kanagawa'"))?;
+    browser.click("[data-theme-id='gruvbox-dark']")?;
+    browser.until(&format!("{theme} === 'gruvbox-dark'"))?;
+
+    browser.size(390, 844)?;
+    browser.click(".theme-picker-btn")?;
+    wait();
+    let height = "document.querySelector('.theme-picker-menu').offsetHeight";
+    let before = browser.eval(height)?;
+    browser.eval("scrollTo(0, 200)")?;
+    wait();
+    report.equal("scrolling keeps the height of the menu", browser.eval(height)?, before);
+    browser.eval("scrollTo(0, 0)")?;
+    browser.key("Escape")?;
     browser.size(390, 844)?;
 
     browser.click(".theme-picker-btn")?;
